@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173f49">
+  <meta name="description" content="さわって、わけて、くらべて、分数のふしぎを見つける冒険ゲーム。">
+  <title>ぶんすランド｜分数のふしぎをさわって発見！</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="sky-glow sky-glow-a" aria-hidden="true"></div>
+  <div class="sky-glow sky-glow-b" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="ぶんすランド ホーム">
+      <span class="brand-mark">½</span>
+      <span><strong>ぶんすランド</strong><small>FRACTION ADVENTURE</small></span>
+    </a>
+    <nav class="top-actions" aria-label="メニュー">
+      <button class="utility-button" id="mapButton" type="button">島のマップ</button>
+      <button class="utility-button" id="collectionButton" type="button">たから図鑑 <span id="treasureCount">0</span></button>
+      <button class="utility-button sound-button" id="soundButton" type="button" aria-pressed="true">♪ ON</button>
+    </nav>
+  </header>
+  <main id="main" class="main-shell" tabindex="-1">
+    <div class="loading-state">島のなかまたちをよんでいるよ…</div>
+  </main>
+  <footer class="site-footer">
+    <span>TT-sensei · ぶんすランド</span>
+    <button id="resetButton" class="text-button" type="button">あそんだ記録をリセット</button>
+  </footer>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
