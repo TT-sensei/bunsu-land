@@ -86,6 +86,7 @@ function totalOf(list) {
 function bridgeRound() { return BRIDGE_ROUNDS[(state.playIndex || 0) % BRIDGE_ROUNDS.length]; }
 function magicRound() { return MAGIC_ROUNDS[(state.playIndex || 0) % MAGIC_ROUNDS.length]; }
 function magicStartInventory() { return magicRound().pieces.map(p=>makePiece(p.n,p.d,p.label)); }
+function treasureSplitCount(level) { return level.splitInto || (level.boss?2:4); }
 function newTreasureInventory(level) {
   return level.inventory.map(item=>({id:"piece-"+(++pieceSequence),n:item.n,d:item.d,label:item.label,whole:!!item.whole}));
 }
@@ -214,29 +215,61 @@ function startStage(id) {
   markMet(metIds);
   render();
 }
+// わけわけ島の等分は「何列×何行」の形で考える。3等分なら3列×1行（または1列×3行）、
+// 6等分なら3列×2行（または2列×3行）のように、割り切れる組み合わせを候補にする。
+function splitGridOptions(parts) {
+  const all = [];
+  for (let c=1;c<=parts;c++) if (parts%c===0) all.push({cols:c,rows:parts/c});
+  const mixed = all.filter(g=>g.cols>=2&&g.rows>=2);
+  return mixed.length?mixed:all;
+}
+function splitGridLines(grid,orientation) {
+  const count = orientation==="vertical"?grid.cols:grid.rows;
+  const lines = [];
+  for (let k=1;k<count;k++) lines.push(k/count);
+  return lines;
+}
+// 今の切り目と矛盾しない（その形にそろえられる）候補だけを残す
+function splitConsistentGrids(cuts,parts) {
+  return splitGridOptions(parts).filter(g=>cuts.every(c=>splitGridLines(g,c.orientation).some(l=>Math.abs(l-c.position)<.001)));
+}
+function splitNeeded(parts) {
+  return Math.min.apply(null,splitGridOptions(parts).map(g=>(g.cols-1)+(g.rows-1)));
+}
+function splitComplete() {
+  const mission = SPLIT_MISSIONS[state.split.round];
+  const v = state.split.cuts.filter(c=>c.orientation==="vertical").length;
+  const h = state.split.cuts.filter(c=>c.orientation==="horizontal").length;
+  return splitConsistentGrids(state.split.cuts,mission.parts).some(g=>v===g.cols-1&&h===g.rows-1);
+}
 function renderSplit() {
   const mission = SPLIT_MISSIONS[state.split.round];
-  const cols = state.split.cuts.some(c=>c.orientation==="vertical") ? 2 : 1;
-  const rows = state.split.cuts.some(c=>c.orientation==="horizontal") ? 2 : 1;
-  const cutLines = state.split.cuts.map(c=>'<span class="cut-line '+c.orientation+'"></span>').join("");
+  const cols = state.split.cuts.filter(c=>c.orientation==="vertical").length + 1;
+  const rows = state.split.cuts.filter(c=>c.orientation==="horizontal").length + 1;
+  const cutLines = state.split.cuts.map(c=>'<span class="cut-line '+c.orientation+'" style="'+(c.orientation==="vertical"?"left":"top")+':'+(c.position*100)+'%"></span>').join("");
   const guide = state.split.round===0 && state.split.cuts.length===0 ? '<span class="cut-line cut-guide horizontal"></span>' : "";
   const miss = state.split.miss;
   const missLine = miss ? '<span class="cut-preview '+miss.orientation+'" style="'+(miss.orientation==="vertical"?"left":"top")+':'+(miss.position*100)+'%"></span>' : "";
   let extra = "";
   if (miss) {
     const pct = Math.round(miss.position*100);
-    extra = '<div class="miss-card"><strong>'+(miss.reason==="same"?"同じ向きに切ったね。":"おっと！大きさがちがうみたい。")+'</strong><p>'+(miss.reason==="same"?"もう一本は、ちがう向きにスーッと切ってみよう。":"切った線の左右（上下）を重ねると、こんなに差があるよ。真ん中をねらってみよう！")+'</p>'+(miss.reason==="same"?"":'<div class="miss-bars"><span style="width:'+pct+'%">'+pct+'%</span><span style="width:'+(100-pct)+'%">'+(100-pct)+'%</span></div>')+'</div>';
+    const dup = miss.reason==="dup";
+    extra = '<div class="miss-card"><strong>'+(dup?"そこは、もう切ったところだよ。":"おっと！大きさがちがうみたい。")+'</strong><p>'+(dup?"あいているところを、スーッと切ってみよう。":"切った線の左右（上下）を重ねると、こんなに差があるよ。切る場所をたしかめてみよう！")+'</p>'+(dup?"":'<div class="miss-bars"><span style="width:'+pct+'%">'+pct+'%</span><span style="width:'+(100-pct)+'%">'+(100-pct)+'%</span></div>')+'</div>';
   }
-  const done = state.split.cuts.length >= (mission.parts===2?1:2);
-  const layout = cols===2&&rows===2 ? "layout-4" : cols===2 ? "layout-2h" : rows===2 ? "layout-2v" : "";
+  const done = splitComplete();
+  const needed = splitNeeded(mission.parts);
   const boardState = state.split.checking ? " is-checking" : done ? " is-done-pending" : "";
+  let piecesHtml = "";
+  for (let r=0;r<rows;r++) for (let c=0;c<cols;c++) {
+    piecesHtml += '<div class="cut-piece" style="--sx:'+Math.sign(c-(cols-1)/2)+';--sy:'+Math.sign(r-(rows-1)/2)+'"></div>';
+  }
   const recipients = NAVIANS.slice(1,1+mission.people).map(n=>'<div class="recipient"><img src="'+navianImage(n)+'" alt=""><span>'+esc(navianName(n))+'</span></div>').join("");
   return '<div class="mission-label">MISSION '+(state.split.round+1)+' / '+SPLIT_MISSIONS.length+'</div>' +
-    '<div class="mission-title">'+fracText(mission.name+'：'+mission.prompt)+'</div><p class="mission-copy">パンを指でスーッとなぞって切ってみよう。切る線は、まんなかを通るといいよ。</p>' +
-    '<div class="cut-area-wrap"><div class="cut-board '+layout+boardState+'" id="cutBoard" aria-label="パンをスワイプして切る"><div class="cut-grid" style="grid-template-columns:repeat('+cols+',1fr);grid-template-rows:repeat('+rows+',1fr)">'+Array.from({length:cols*rows},()=>'<div class="cut-piece"></div>').join("")+'</div>'+guide+cutLines+missLine+'</div><div class="cut-hint">'+(done?"いい感じ！ナビアンにおすそわけしよう。":"パンの上を、端から端までスーッとなぞってね。")+'</div>'+(state.split.checking?'<div class="share-banner pop-in">重ねてみたら… おなじ大きさ！</div>':'')+'</div>' +
+    '<div class="mission-title">'+fracText(mission.name+'：'+mission.prompt)+'</div><p class="mission-copy">パンを指でスーッとなぞって切ってみよう。ぜんぶ同じ大きさになるように切ってね。</p>' +
+    '<div class="cut-area-wrap"><div class="cut-board'+boardState+'" id="cutBoard" aria-label="パンをスワイプして切る"><div class="cut-grid" style="grid-template-columns:repeat('+cols+',1fr);grid-template-rows:repeat('+rows+',1fr)">'+piecesHtml+'</div><div class="cut-fx">'+guide+cutLines+missLine+'</div></div><div class="cut-hint">'+(done?"いい感じ！ナビアンにおすそわけしよう。":"パンの上を、端から端までスーッとなぞってね。")+'</div>'+(state.split.checking?'<div class="share-banner pop-in">重ねてみたら… おなじ大きさ！</div>':'')+'</div>' +
     extra +
-    (done?'<div class="recipient-row">'+recipients+'</div>':'') +
-    '<div class="game-toolbar"><div class="left"><button class="soft-button" data-action="split-reset" type="button">↺ もとにもどす</button></div><div class="right">'+(done?'<button class="primary-button" data-action="split-share" type="button" '+(state.split.checking?"disabled":"")+'>みんなにおすそわけ！</button>':'<span class="feedback-line">切った数：'+state.split.cuts.length+' / '+(mission.parts===2?1:2)+'</span>')+'</div></div>';
+    (done?'<div class="recipient-row'+(mission.people>=6?" many":"")+'">'+recipients+'</div>':'') +
+    '<div class="game-toolbar"><div class="left"><button class="soft-button" data-action="split-reset" type="button">↺ もとにもどす</button></div><div class="right">'+(done?'<button class="primary-button" data-action="split-share" type="button" '+(state.split.checking?"disabled":"")+'>みんなにおすそわけ！</button>':'<span class="feedback-line">切った数：'+state.split.cuts.length+' / '+needed+'</span>')+'</div></div>';
 }
 function renderBridge() {
   const round = bridgeRound();
@@ -317,7 +350,7 @@ function renderTreasure() {
     '<div class="compare-inscription"><strong>石碑の問い：大きいほうを使おう</strong><button data-action="treasure-compare" data-choice="a" type="button">'+fractionHTML({n:1,d:2})+'</button><span>それとも</span><button data-action="treasure-compare" data-choice="b" type="button">'+fractionHTML({n:1,d:4})+'</button></div>' : "";
   let splitButton = "";
   if (state.treasure.inventory.some(p=>p.whole)) {
-    splitButton = '<button class="soft-button" data-action="treasure-split" type="button">'+(level.boss?"水晶を2つに分ける":"水晶を4つに分ける")+'</button>';
+    splitButton = '<button class="soft-button" data-action="treasure-split" type="button">水晶を'+treasureSplitCount(level)+'つに分ける</button>';
   }
   const progressMessage = state.treasure.feedback || (exact?"ぴったり！鍵穴が光っているよ。":"使うかけらを選んで、鍵穴にはめてみよう。");
   const boss = getBoss(5);
@@ -327,7 +360,7 @@ function renderTreasure() {
     bossBanner +
     '<div class="treasure-workbench"><div class="keyhole-card"><div class="keyhole-head"><span>宝箱の鍵穴</span><span>目標 '+fractionHTML(target)+'</span></div><div class="keyhole-track '+(state.treasure.overflow?"is-over":"")+'"><div class="keyhole-fill" style="width:'+Math.max(0,Math.min(100,ratio*100))+'%">'+placed+'</div><div class="keyhole-scale">'+keyholeScale+'</div></div></div>' +
     comparePrompt + '<div class="piece-inventory bar-list">'+(inventory||'<span class="collection-note">手もちのかけらがなくなったよ。</span>')+'</div>' +
-    '<div class="workbench-actions">'+splitButton+(state.treasure.step===1&&!state.treasure.comparePassed?"":'<button class="primary-button" data-action="treasure-place" type="button" '+(selectedCount?"":"disabled")+'>鍵穴にはめこむ</button>')+'<button class="soft-button" data-action="treasure-undo" type="button" '+(state.treasure.placed.length?"":"disabled")+'>ひとつもどす</button></div>' +
+    '<div class="workbench-actions">'+splitButton+(level.compare&&!state.treasure.comparePassed?"":'<button class="primary-button" data-action="treasure-place" type="button" '+(selectedCount?"":"disabled")+'>鍵穴にはめこむ</button>')+'<button class="soft-button" data-action="treasure-undo" type="button" '+(state.treasure.placed.length?"":"disabled")+'>ひとつもどす</button></div>' +
     '<div class="placed-tray">'+(state.treasure.placed.map(p=>'<span class="placed-tag">'+fractionHTML(p)+'</span>').join("")||'<span class="collection-note">はめたかけらがここに並ぶよ。</span>')+'</div>' +
     '<div class="feedback-line '+(state.treasure.overflow?"is-warn":"")+'">'+progressMessage+'</div>' +
     (exact?'<div class="game-toolbar"><div></div><div class="right"><button class="primary-button" data-action="treasure-open" type="button">宝箱をあける！</button></div></div>':'')+'</div>';
@@ -456,25 +489,31 @@ function wireCutBoard() {
     const dx = Math.abs(end.x-start.x), dy = Math.abs(end.y-start.y);
     if (dx+dy < .22) { start=null; return; }
     const orientation = dy >= dx ? "vertical" : "horizontal";
-    const position = orientation==="vertical" ? (start.x+end.x)/2 : (start.y+end.y)/2;
     const mission = SPLIT_MISSIONS[state.split.round];
-    const needed = mission.parts===2?1:2;
-    if (state.split.cuts.length >= needed) { start=null; return; }
-    const last = state.split.cuts[state.split.cuts.length-1];
-    if (last && last.orientation===orientation) {
-      state.split.mistakes++;
-      state.split.miss={orientation:orientation,position:position,reason:"same"};
-      playTone("bad");
-    } else if (Math.abs(position-.5)>.08) {
-      state.split.mistakes++;
-      state.split.miss={orientation:orientation,position:Math.max(.15,Math.min(.85,position)),reason:"off"};
-      playTone("bad");
-    } else {
-      state.split.cuts.push({orientation:orientation,position:.5});
+    if (splitComplete()) { start=null; return; }
+    // ピースが並ぶ範囲（枠の内側）を0〜1として、切った位置を出す
+    const rawPos = orientation==="vertical" ? (start.x+end.x)/2 : (start.y+end.y)/2;
+    const axisSize = orientation==="vertical" ? rect.width : rect.height;
+    const position = Math.max(0,Math.min(1,(rawPos*axisSize-14)/(axisSize-28)));
+    const TOL = .09;
+    const cuts = state.split.cuts;
+    const dup = cuts.some(c=>c.orientation===orientation&&Math.abs(c.position-position)<=TOL);
+    let accepted = null;
+    if (!dup) {
+      for (const g of splitConsistentGrids(cuts,mission.parts)) {
+        const line = splitGridLines(g,orientation).find(l=>Math.abs(l-position)<=TOL&&!cuts.some(c=>c.orientation===orientation&&Math.abs(c.position-l)<.001));
+        if (line!==undefined) { accepted = {orientation:orientation,position:line}; break; }
+      }
+    }
+    if (accepted) {
+      cuts.push(accepted);
       state.split.miss=null;
       playTone("tap");
+    } else {
+      state.split.mistakes++;
+      state.split.miss={orientation:orientation,position:Math.max(.1,Math.min(.9,position)),reason:dup?"dup":"off"};
+      playTone("bad");
     }
-    if (state.split.cuts.length>needed) state.split.cuts.length=needed;
     start=null;
     renderGame();
   });
@@ -650,12 +689,12 @@ function currentAction(action,button) {
   if (action==="treasure-split") {
     const whole=state.treasure.inventory.find(p=>p.whole);
     if (!whole) return;
-    const count=TREASURE.levels[state.treasure.step].boss?2:4;
+    const count=treasureSplitCount(TREASURE.levels[state.treasure.step]);
     const den=count;
     state.treasure.inventory=state.treasure.inventory.filter(p=>p.id!==whole.id);
     for (let i=0;i<count;i++) state.treasure.inventory.push(makePiece(1,den,"分けた水晶"));
     state.treasure.selected=[];
-    state.treasure.feedback=count===2?"水晶が半分ずつ、2つになったよ。":"水晶が4つの同じ大きさになったよ。";
+    state.treasure.feedback=count===2?"水晶が半分ずつ、2つになったよ。":"水晶が"+count+"つの同じ大きさになったよ。";
     playTone("tap");renderGame();return;
   }
   if (action==="treasure-compare") {
