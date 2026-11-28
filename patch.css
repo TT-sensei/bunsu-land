@@ -174,13 +174,14 @@
   justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin: 10px 0 4px;
+  margin: 4px 0 2px;
 }
 .pl-bond-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 3px 10px;
+  line-height: 1;
   border-radius: 99px;
   background: #f3faf5;
   border: 1px solid #cbe4d3;

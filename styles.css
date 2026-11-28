@@ -236,11 +236,11 @@ button:disabled{opacity:.42;cursor:not-allowed;transform:none!important}
 .placed-tag{border-radius:99px;background:#e0f1e8;color:#286b58;padding:6px 10px;font-size:11px;font-weight:900}
 .feedback-line{min-height:22px;text-align:center;font-size:12px;color:#557c70;font-weight:900;margin:4px 0}
 .feedback-line.is-warn{color:#b2654f}
-.boss-card{display:flex;align-items:center;gap:14px;justify-content:center;margin:12px auto 0;padding:8px 16px;max-width:480px;border-radius:18px;background:linear-gradient(120deg,#fff3d6,#ffe9ec);border:2px solid #eec96f;text-align:left}
+.boss-card{display:flex;align-items:center;gap:14px;justify-content:center;margin:5px auto 0;padding:5px 16px;max-width:480px;border-radius:18px;background:linear-gradient(120deg,#fff3d6,#ffe9ec);border:2px solid #eec96f;text-align:left}
 .boss-card img{width:104px;height:104px;object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 5px 5px rgba(90,60,10,.18))}
 .boss-card strong{display:block;font-size:14px;color:#6d4c12}
 .boss-card span{display:block;font-size:11px;color:#8a6d35;margin-top:4px;line-height:1.55}
-.evo-card{display:flex;align-items:center;gap:12px;justify-content:center;margin:10px auto 0;padding:7px 15px;max-width:440px;border-radius:16px;background:#e9f7ee;border:2px solid #8fd0a4;text-align:left}
+.evo-card{display:flex;align-items:center;gap:12px;justify-content:center;margin:3px auto 0;padding:3px 15px;max-width:440px;border-radius:16px;background:#e9f7ee;border:2px solid #8fd0a4;text-align:left}
 .evo-card img{width:72px;height:72px;object-fit:contain;flex:0 0 auto}
 .evo-card strong{display:block;font-size:12px;color:#256b3f}
 .evo-card span{display:block;font-size:10px;color:#5c8568;margin-top:3px}
@@ -248,15 +248,15 @@ button:disabled{opacity:.42;cursor:not-allowed;transform:none!important}
 .treasure-boss img{width:50px;height:50px;object-fit:contain;flex:0 0 auto}
 .treasure-boss strong{display:block;font-size:12px;color:#6d4c12}
 .treasure-boss p{font-size:10px;color:#8a6d35;margin:3px 0 0;line-height:1.5}
-.reward-card{display:flex;align-items:center;gap:12px;justify-content:center;margin:14px auto 0;padding:10px 15px;max-width:390px;border-radius:16px;background:#fff7df;border:1px solid #edd89e}
+.reward-card{display:flex;align-items:center;gap:12px;justify-content:center;margin:6px auto 0;padding:6px 15px;max-width:390px;border-radius:16px;background:#fff7df;border:1px solid #edd89e}
 .reward-card img{width:62px;height:62px;object-fit:contain}
 .reward-card strong{display:block;font-size:12px}
 .reward-card span{display:block;font-size:10px;color:#816b42;margin-top:3px}
-.clear-screen{text-align:center;padding:14px 10px 8px}
-.clear-screen .clear-stars{font-size:25px;letter-spacing:7px;color:#eab84c;text-shadow:0 2px #fff}
-.clear-screen h2{font-size:24px;margin:7px 0}
-.clear-screen p{font-size:12px;color:#68807d;line-height:1.65}
-.clear-mascots{display:flex;align-items:flex-end;justify-content:center;gap:0;height:135px;margin:2px auto}
+.clear-screen{text-align:center;padding:7px 10px 3px}
+.clear-screen .clear-stars{font-size:25px;letter-spacing:7px;color:#eab84c;text-shadow:0 2px #fff;line-height:1.1}
+.clear-screen h2{font-size:24px;margin:3px 0;line-height:1.25}
+.clear-screen p{font-size:12px;color:#68807d;line-height:1.5;margin:2px 0 6px}
+.clear-mascots{display:flex;align-items:flex-end;justify-content:center;gap:0;height:130px;margin:0 auto}
 .clear-mascots img{width:24%;height:130px;object-fit:contain;margin:0 -4px}
 .collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .collection-item{padding:12px 8px;border-radius:18px;text-align:center;background:rgba(255,255,255,.8);border:1px solid var(--line)}
@@ -352,8 +352,12 @@ button:disabled{opacity:.42;cursor:not-allowed;transform:none!important}
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 /* ===== パッチB：べっかい発見スタンプ＆橋わたり演出 ===== */
-.way-stamp{display:inline-block;margin:10px auto 2px;padding:8px 16px;border:3px dashed #ef8c70;border-radius:14px;color:#d96f52;font-weight:900;font-size:14px;line-height:1.45;text-align:center;transform:rotate(-3deg);background:rgba(255,246,238,.9);box-shadow:0 4px 10px rgba(217,111,82,.16)}
+.way-stamp{display:inline-block;margin:3px auto 0;padding:5px 16px;border:3px dashed #ef8c70;border-radius:14px;color:#d96f52;font-weight:900;font-size:14px;line-height:1.45;text-align:center;transform:rotate(-3deg);background:rgba(255,246,238,.9);box-shadow:0 4px 10px rgba(217,111,82,.16)}
 .clear-screen .way-stamp{display:block;width:fit-content}
+/* クリア画面の高さを 1180x820 に収めるための周辺余白の圧縮（クリア画面表示時のみ） */
+.main-shell:has(.clear-screen){margin-bottom:10px}
+.main-shell:has(.clear-screen) .game-topline{margin:2px 2px 3px}
+.main-shell:has(.clear-screen) .stage-bg{padding:3px 12px 4px}
 .bridge-crossers{position:absolute;inset:0;z-index:4;pointer-events:none}
 .bridge-crosser{position:absolute;bottom:1px;left:-14%;height:58px;animation:bridge-cross 1s ease-in-out forwards}
 .bridge-crosser img{height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(29,76,67,.25));animation:crosser-bob .26s ease-in-out infinite alternate}

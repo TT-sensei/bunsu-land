@@ -30,7 +30,7 @@ function loadProgress() {
 const progress = loadProgress();
 const state = {
   screen:"map", stageId:null, playIndex:0, clearEvolutions:[], clearFirst:false, clearNewWay:false,
-  split:{round:0,cuts:[],miss:null,mistakes:0,checking:false},
+  split:{round:0,cuts:[],miss:null,mistakes:0,checking:false,hint:""},
   bridge:{placed:[],used:[],overflow:false,message:"",mistakes:0,crossing:false},
   compare:{round:0,result:null,mistakes:0},
   magic:{inventory:[],selected:[],poured:[],overflow:false,message:"",mistakes:0},
@@ -38,7 +38,11 @@ const state = {
 };
 
 function saveProgress() {
-  localStorage.setItem(STORAGE_KEY,JSON.stringify(progress));
+  // 保存に失敗しても（容量不足・ブラウザ制限など）ゲームが止まらないようにする
+  try {
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(progress));
+  } catch {}
+
   treasureCount.textContent = String(progress.rewards.length);
   if (navianCount) navianCount.textContent = String(progress.met.length);
   soundButton.textContent = progress.sound ? "♪ ON" : "♪ OFF";
@@ -199,7 +203,7 @@ function startStage(id) {
   state.clearEvolutions = [];
   state.clearFirst = false;
   state.clearNewWay = false;
-  state.split = {round:0,cuts:[],miss:null,mistakes:0,checking:false};
+  state.split = {round:0,cuts:[],miss:null,mistakes:0,checking:false,hint:""};
   state.bridge = {placed:[],used:[],overflow:false,message:"",mistakes:0,crossing:false};
   state.compare = {round:0,result:null,mistakes:0};
   state.magic = {
@@ -266,7 +270,7 @@ function renderSplit() {
   const recipients = NAVIANS.slice(1,1+mission.people).map(n=>'<div class="recipient"><img src="'+navianImage(n)+'" alt=""><span>'+esc(navianName(n))+'</span></div>').join("");
   return '<div class="mission-label">MISSION '+(state.split.round+1)+' / '+SPLIT_MISSIONS.length+'</div>' +
     '<div class="mission-title">'+fracText(mission.name+'：'+mission.prompt)+'</div><p class="mission-copy">パンを指でスーッとなぞって切ってみよう。ぜんぶ同じ大きさになるように切ってね。</p>' +
-    '<div class="cut-area-wrap"><div class="cut-board'+boardState+'" id="cutBoard" aria-label="パンをスワイプして切る"><div class="cut-grid" style="grid-template-columns:repeat('+cols+',1fr);grid-template-rows:repeat('+rows+',1fr)">'+piecesHtml+'</div><div class="cut-fx">'+guide+cutLines+missLine+'</div></div><div class="cut-hint">'+(done?"いい感じ！ナビアンにおすそわけしよう。":"パンの上を、端から端までスーッとなぞってね。")+'</div>'+(state.split.checking?'<div class="share-banner pop-in">重ねてみたら… おなじ大きさ！</div>':'')+'</div>' +
+    '<div class="cut-area-wrap"><div class="cut-board'+boardState+'" id="cutBoard" aria-label="パンをスワイプして切る"><div class="cut-grid" style="grid-template-columns:repeat('+cols+',1fr);grid-template-rows:repeat('+rows+',1fr)">'+piecesHtml+'</div><div class="cut-fx">'+guide+cutLines+missLine+'</div></div><div class="cut-hint">'+(done?"いい感じ！ナビアンにおすそわけしよう。":(state.split.hint || "パンの上を、端から端までスーッとなぞってね。"))+'</div>'+(state.split.checking?'<div class="share-banner pop-in">重ねてみたら… おなじ大きさ！</div>':'')+'</div>' +
     extra +
     (done?'<div class="recipient-row'+(mission.people>=6?" many":"")+'">'+recipients+'</div>':'') +
     '<div class="game-toolbar"><div class="left"><button class="soft-button" data-action="split-reset" type="button">↺ もとにもどす</button></div><div class="right">'+(done?'<button class="primary-button" data-action="split-share" type="button" '+(state.split.checking?"disabled":"")+'>みんなにおすそわけ！</button>':'<span class="feedback-line">切った数：'+state.split.cuts.length+' / '+needed+'</span>')+'</div></div>';
@@ -315,7 +319,7 @@ function renderMagic() {
   const selectedCount = state.magic.selected.length;
   const chosen = state.magic.inventory.filter(p=>state.magic.selected.includes(p.id));
   const canSplit = chosen.length===1 && chosen[0].n===1;
-  const canCombine = chosen.length>=2;
+  const canCombine = chosen.length===2;
   const poured = state.magic.poured.map(p=>'<span class="placed-tag">'+fractionHTML(p)+'</span>').join("");
   const liquidHeight = Math.min(100,(total.n/total.d)*100);
   let scaleLines = "";
@@ -323,7 +327,7 @@ function renderMagic() {
   const scale = '<div class="cauldron-scale">'+scaleLines+'</div>';
   return '<div class="mission-label">MAGIC MIX</div><div class="mission-title">調合なべを'+fractionHTML(target)+'まで満たそう！</div><p class="mission-copy">かけらを選んで、分けたり、くっつけたり。できたら鍋に注いでみよう。</p>' +
     '<div class="cauldron-wrap"><div class="cauldron" style="--target-height:'+(target.n/target.d*100)+'%"><div class="cauldron-liquid" style="height:'+liquidHeight+'%"></div>'+scale+'<div class="cauldron-mark"><span>目標 '+fractionHTML(target)+'</span></div></div><div class="magic-actions"><button class="soft-button" data-action="magic-split" type="button" '+(canSplit?"":"disabled")+'>✂ 2つに分ける</button><button class="soft-button" data-action="magic-combine" type="button" '+(canCombine?"":"disabled")+'>✦ くっつける</button><button class="primary-button" data-action="magic-pour" type="button" '+(selectedCount?"":"disabled")+'>なべに注ぐ</button><button class="soft-button" data-action="magic-undo" type="button" '+(state.magic.poured.length?"":"disabled")+'>ひとつもどす</button></div></div>' +
-    '<div class="mix-summary"><span>手もちのかけら</span><span>なべ '+fractionHTML(total)+' / '+fractionHTML(target)+'</span></div>' +
+    '<div class="mix-summary"><span>手もちのかけら</span><span>いま '+selectedCount+'こ えらんでいるよ</span><span>なべ '+fractionHTML(total)+' / '+fractionHTML(target)+'</span></div>' +
     '<div class="piece-inventory bar-list">'+(state.magic.inventory.map(renderMagicPiece).join("") || '<span class="collection-note">手もちのかけらはないよ。</span>')+'</div>' +
     '<div class="placed-tray">'+(poured||'<span class="collection-note">注いだかけらは、ここに並ぶよ。</span>')+'</div>' +
     '<div class="feedback-line '+(state.magic.overflow?"is-warn":"")+'">'+(state.magic.message || (exact?"ぴったり！魔法陣が光りはじめたよ。":"かけらを選んで、なべに注いでみよう。"))+'</div>' +
@@ -396,7 +400,7 @@ function renderClear(stageId) {
   const bossHtml = boss ? '<div class="boss-card"><img src="'+boss.image+'" alt="'+esc(boss.name)+'"><div><strong>'+(state.clearFirst ? '島のボス '+esc(boss.name)+'が なかまになった！' : '島のボス '+esc(boss.name)+'も 大よろこび！')+'</strong><span>「'+esc(boss.line)+'」</span></div></div>' : "";
   const wayHtml = state.clearNewWay ? '<div class="way-stamp pop-in">ちがう作りかたを<br>見つけたね！</div>' : "";
   const evoHtml = state.clearEvolutions.map(ev=>'<div class="evo-card"><img src="'+navianImage(ev.n)+'" alt="'+esc(navianName(ev.n))+'"><div><strong>'+esc(ev.n.name)+'が '+esc(navianName(ev.n))+'に 進化した！</strong><span>'+(ev.to===2 ? 'いちばん強い姿になったよ！' : 'きずなが深まって、姿が変わったよ！')+'</span></div></div>').join("");
-  return '<div class="game-board clear-screen pop-in"><div class="clear-stars">'+starText+'</div><div class="clear-mascots">'+team.map(n=>'<img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'">').join("")+'</div><h2>'+island.title+' クリア！</h2><p>分数のふしぎをひとつ見つけたね。<br>何度もためして、自分の手でたしかめられたよ！</p>'+bossHtml+evoHtml+wayHtml+'<div class="reward-card"><img src="'+reward.image+'" alt="'+reward.name+'"><div><strong>'+reward.name+'をゲット！</strong><span>たから図鑑に追加されたよ。</span></div></div><div class="game-toolbar" style="justify-content:center;margin-top:22px"><button class="soft-button" data-action="replay-stage" type="button">もう一度あそぶ</button><button class="primary-button" data-action="go-map" type="button">島のマップへ</button></div></div>';
+  return '<div class="game-board clear-screen pop-in"><div class="clear-stars">'+starText+'</div><div class="clear-mascots">'+team.map(n=>'<img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'">').join("")+'</div><h2>'+island.title+' クリア！</h2><p>分数のふしぎをひとつ見つけたね。<br>何度もためして、自分の手でたしかめられたよ！</p>'+bossHtml+evoHtml+wayHtml+'<div class="reward-card"><img src="'+reward.image+'" alt="'+reward.name+'"><div><strong>'+reward.name+'をゲット！</strong><span>たから図鑑に追加されたよ。</span></div></div><div class="game-toolbar" style="justify-content:center;margin-top:6px"><button class="soft-button" data-action="replay-stage" type="button">もう一度あそぶ</button><button class="primary-button" data-action="go-map" type="button">島のマップへ</button></div></div>';
 }
 function renderGame() {
   const id = state.stageId;
@@ -445,7 +449,9 @@ function finishStage(id) {
   // パズル島：クリアしたパーツの組み合わせ（多重集合）を記録。前回までと違う組み合わせなら「べっかい発見」
   state.clearNewWay = false;
   if (Number(id)===2) {
-    const wayKey = state.bridge.placed.slice().sort((a,b)=>(a.n*b.d-b.n*a.d)||(a.d-b.d)).map(p=>p.n+"/"+p.d).join("+");
+    // 記録キーは「目標の分数:組み合わせ」。目標のちがう問題で同じ組み合わせでも混ざらないようにする
+    const target = bridgeRound().target;
+    const wayKey = target.n+"/"+target.d+":"+state.bridge.placed.slice().sort((a,b)=>(a.n*b.d-b.n*a.d)||(a.d-b.d)).map(p=>p.n+"/"+p.d).join("+");
     if (!state.clearFirst && !progress.ways.includes(wayKey)) state.clearNewWay = true;
     if (!progress.ways.includes(wayKey)) progress.ways.push(wayKey);
   }
@@ -463,7 +469,9 @@ function finishStage(id) {
   state.clearEvolutions = evolutions;
   markMet(participantsFor(id));
   const mistakes = id===1 ? state.split.mistakes : id===2 ? state.bridge.mistakes : id===3 ? state.compare.mistakes : id===4 ? state.magic.mistakes : state.treasure.mistakes;
-  progress.stars[String(id)] = mistakes===0 ? 3 : mistakes<=2 ? 2 : 1;
+  // 星は「いちばんよかった記録」を残す。取り直しで星が下がることはない
+  const earnedStars = mistakes===0 ? 3 : mistakes<=2 ? 2 : 1;
+  progress.stars[String(id)] = Math.max(progress.stars[String(id)] || 0, earnedStars);
   state.screen = "clear";
   playTone("win");
   render();
@@ -491,6 +499,19 @@ function wireCutBoard() {
     const orientation = dy >= dx ? "vertical" : "horizontal";
     const mission = SPLIT_MISSIONS[state.split.round];
     if (splitComplete()) { start=null; return; }
+    // 「端から端まで」を実際に求める：切る向きの軸で、両端のゾーン（25%以内）をつなぎ、
+    // 移動量が軸の65%以上あるスワイプだけを切り目にする。届かないスワイプはミスに数えない。
+    const span = orientation==="vertical" ? dy : dx;
+    const startMain = orientation==="vertical" ? start.y : start.x;
+    const endMain = orientation==="vertical" ? end.y : end.x;
+    const reached = span >= .65 && Math.min(startMain,endMain) <= .25 && Math.max(startMain,endMain) >= .75;
+    if (!reached) {
+      state.split.hint = "端から端まで、スーッと切ってみよう！";
+      start = null;
+      renderGame();
+      return;
+    }
+    state.split.hint = "";
     // ピースが並ぶ範囲（枠の内側）を0〜1として、切った位置を出す
     const rawPos = orientation==="vertical" ? (start.x+end.x)/2 : (start.y+end.y)/2;
     const axisSize = orientation==="vertical" ? rect.width : rect.height;
@@ -561,7 +582,7 @@ function currentAction(action,button) {
     if (tip) tip.classList.toggle("is-visible");
     return;
   }
-  if (action==="split-reset") { if (state.split.checking) return; state.split.cuts=[];state.split.miss=null;renderGame();return; }
+  if (action==="split-reset") { if (state.split.checking) return; state.split.cuts=[];state.split.miss=null;state.split.hint="";renderGame();return; }
   if (action==="split-share") {
     if (state.split.checking) return;
     state.split.checking = true;
@@ -586,7 +607,7 @@ function currentAction(action,button) {
       state.split.checking = false;
       if (state.screen!=="game" || state.stageId!==sid) return;
       if (state.split.round<SPLIT_MISSIONS.length-1) {
-        state.split.round++;state.split.cuts=[];state.split.miss=null;renderGame();
+        state.split.round++;state.split.cuts=[];state.split.miss=null;state.split.hint="";renderGame();
       } else finishStage(sid);
     }, 1400);
     return;
@@ -644,7 +665,9 @@ function currentAction(action,button) {
   if (action==="magic-select") {
     const pid=button.dataset.id;
     state.magic.selected=state.magic.selected.includes(pid)?state.magic.selected.filter(x=>x!==pid):state.magic.selected.concat(pid);
-    state.magic.message="";state.magic.overflow=false;renderGame();return;
+    // 3こ以上えらんだら、くっつけ方と注ぎ方のちがいを短く案内する（選択は勝手に外さない）
+    state.magic.message=state.magic.selected.length>=3?"くっつけたいときは、2つだけ えらんでね。たくさん注ぐときは、そのまま注げるよ。":"";
+    state.magic.overflow=false;renderGame();return;
   }
   if (action==="magic-split") {
     if (state.magic.selected.length!==1) return;
@@ -655,8 +678,8 @@ function currentAction(action,button) {
     state.magic.selected=[];state.magic.message="ひとつを2つに分けたよ。量はそのまま！";state.magic.overflow=false;playTone("tap");renderGame();return;
   }
   if (action==="magic-combine") {
-    if (state.magic.selected.length<2) return;
-    const chosen=state.magic.inventory.filter(p=>state.magic.selected.includes(p.id)).slice(0,2);
+    if (state.magic.selected.length!==2) return;
+    const chosen=state.magic.inventory.filter(p=>state.magic.selected.includes(p.id));
     const combined=add(chosen[0],chosen[1]);
     state.magic.inventory=state.magic.inventory.filter(p=>!chosen.some(c=>c.id===p.id));
     state.magic.inventory.push(makePiece(combined.n,combined.d,"合体したかけら"));
