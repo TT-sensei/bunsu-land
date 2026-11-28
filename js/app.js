@@ -4,6 +4,7 @@ import { add, compare, equal, fractionText, fractionHTML, percent, sumFractions 
 const main = document.querySelector("#main");
 const soundButton = document.querySelector("#soundButton");
 const treasureCount = document.querySelector("#treasureCount");
+const navianCount = document.querySelector("#navianCount");
 const STORAGE_KEY = "bunsu-land-progress-v1";
 let pieceSequence = 0;
 let audioContext = null;
@@ -15,11 +16,12 @@ function loadProgress() {
     return {
       cleared:Array.isArray(raw.cleared) ? raw.cleared : [],
       rewards:Array.isArray(raw.rewards) ? raw.rewards : [],
+      met:Array.isArray(raw.met) ? raw.met : [],
       stars:raw.stars || {},
       sound:raw.sound !== false
     };
   } catch {
-    return {cleared:[],rewards:[],stars:{},sound:true};
+    return {cleared:[],rewards:[],met:[],stars:{},sound:true};
   }
 }
 const progress = loadProgress();
@@ -35,6 +37,7 @@ const state = {
 function saveProgress() {
   localStorage.setItem(STORAGE_KEY,JSON.stringify(progress));
   treasureCount.textContent = String(progress.rewards.length);
+  if (navianCount) navianCount.textContent = String(progress.met.length);
   soundButton.textContent = progress.sound ? "♪ ON" : "♪ OFF";
   soundButton.setAttribute("aria-pressed",String(progress.sound));
 }
@@ -135,6 +138,11 @@ function renderCollection() {
     '<div class="navian-row">'+NAVIANS.map(n=>'<div class="navian-tile"><img src="'+n.image+'" alt="'+esc(n.name)+'"><span>'+esc(n.name)+'</span></div>').join("")+'</div></section>';
   main.focus({preventScroll:true});
 }
+function markMet(ids) {
+  const before = progress.met.length;
+  progress.met = Array.from(new Set(progress.met.concat(ids)));
+  if (progress.met.length !== before) saveProgress();
+}
 function startStage(id) {
   state.stageId = Number(id);
   state.screen = "game";
@@ -147,6 +155,11 @@ function startStage(id) {
   };
   const firstLevel = TREASURE.levels[0];
   state.treasure = {step:0,inventory:newTreasureInventory(firstLevel),selected:[],placed:[],comparePassed:false,feedback:"",overflow:false,mistakes:0};
+  const islandForMet = ISLANDS.find(s=>s.id===state.stageId);
+  const metIds = stageNavians(state.stageId).map(n=>n.id);
+  if (islandForMet) metIds.push(islandForMet.mascot);
+  if (state.stageId===1) NAVIANS.slice(1,5).forEach(n=>metIds.push(n.id));
+  markMet(metIds);
   render();
 }
 function renderSplit() {
@@ -253,6 +266,18 @@ function renderTreasure() {
     '<div class="feedback-line '+(state.treasure.overflow?"is-warn":"")+'">'+progressMessage+'</div>' +
     (exact?'<div class="game-toolbar"><div></div><div class="right"><button class="primary-button" data-action="treasure-open" type="button">宝箱をあける！</button></div></div>':'')+'</div>';
 }
+function renderZukan() {
+  const metSet = new Set(progress.met);
+  const tiles = NAVIANS.map(n=>{
+    const met = metSet.has(n.id);
+    if (met) return '<div class="zukan-item"><img src="'+n.image+'" alt="'+esc(n.name)+'"><strong>'+esc(n.name)+'</strong><small class="zukan-kind">'+esc(n.kind)+'</small><p>'+esc(n.line)+'</p></div>';
+    return '<div class="zukan-item is-unknown"><img class="silhouette" src="'+n.image+'" alt="まだ出会っていないナビアン"><strong>？？？</strong><small class="zukan-kind">　</small><p>島であそぶと出会えるよ</p></div>';
+  }).join("");
+  main.innerHTML = '<div class="game-topline"><button class="back-button" data-action="go-map" type="button">← 島のマップ</button><div class="game-progress">出会った '+progress.met.length+' / '+NAVIANS.length+'</div></div>' +
+    '<div class="game-heading"><div class="stage-emblem">📖</div><div><h1>ナビアン図鑑</h1><p>島であそぶと、ナビアンと出会えるよ。ぜんいんに会えるかな？</p></div></div>' +
+    '<section class="game-board"><div class="zukan-grid">'+tiles+'</div></section>';
+  main.focus({preventScroll:true});
+}
 function renderClear(stageId) {
   const island = ISLANDS.find(s=>s.id===Number(stageId));
   const reward = REWARDS[Number(stageId)-1];
@@ -294,6 +319,7 @@ function render() {
   saveProgress();
   if (state.screen==="map") renderMap();
   else if (state.screen==="collection") renderCollection();
+  else if (state.screen==="zukan") renderZukan();
   else renderGame();
 }
 function finishStage(id) {
@@ -538,13 +564,14 @@ main.addEventListener("click",event=>{
 });
 document.querySelector("#mapButton").addEventListener("click",goMap);
 document.querySelector("#collectionButton").addEventListener("click",()=>{state.screen="collection";render();});
+document.querySelector("#zukanButton").addEventListener("click",()=>{state.screen="zukan";render();});
 soundButton.addEventListener("click",()=>{
   progress.sound=!progress.sound;saveProgress();if(progress.sound)playTone("tap");
 });
 document.querySelector("#resetButton").addEventListener("click",()=>{
   if (!window.confirm("あそんだ記録と宝物をリセットする？")) return;
   localStorage.removeItem(STORAGE_KEY);
-  progress.cleared=[];progress.rewards=[];progress.stars={};progress.sound=true;
+  progress.cleared=[];progress.rewards=[];progress.met=[];progress.stars={};progress.sound=true;
   saveProgress();goMap();
 });
 saveProgress();
