@@ -160,7 +160,7 @@ function renderSplit() {
   let extra = "";
   if (miss) {
     const pct = Math.round(miss.position*100);
-    extra = '<div class="miss-card"><strong>おっと！大きさがちがうみたい。</strong><p>切った線の左右（上下）を重ねると、こんなに差があるよ。真ん中をねらってみよう！</p><div class="miss-bars"><span style="width:'+pct+'%">'+pct+'%</span><span style="width:'+(100-pct)+'%">'+(100-pct)+'%</span></div></div>';
+    extra = '<div class="miss-card"><strong>'+(miss.reason==="same"?"同じ向きに切ったね。":"おっと！大きさがちがうみたい。")+'</strong><p>'+(miss.reason==="same"?"もう一本は、ちがう向きにスーッと切ってみよう。":"切った線の左右（上下）を重ねると、こんなに差があるよ。真ん中をねらってみよう！")+'</p><div class="miss-bars"><span style="width:'+pct+'%">'+pct+'%</span><span style="width:'+(100-pct)+'%">'+(100-pct)+'%</span></div></div>';
   }
   const done = state.split.cuts.length >= (mission.parts===2?1:2);
   const recipients = NAVIANS.slice(1,1+mission.people).map(n=>'<div class="recipient"><img src="'+n.image+'" alt=""><span>'+esc(n.name)+'</span></div>').join("");
@@ -184,7 +184,7 @@ function renderBridge() {
   return '<div class="mission-label">BRIDGE REPAIR</div><div class="mission-title">'+BRIDGE_GAME.prompt+'</div><p class="mission-copy">パーツをタップするか、橋の上までドラッグしてね。ちょうど3/4になったら橋がつながるよ。</p>' +
     '<div class="bridge-wrap"><div class="bridge-bank"><div class="bridge-track '+(state.bridge.overflow?"is-over":"")+'" id="bridgeDrop"><div class="bridge-fill" style="width:'+Math.max(0,Math.min(100,ratio*100))+'%">'+segments+'</div></div><div class="bridge-target"><span>スタート</span><span>目標 '+fractionHTML(target)+'</span></div><div class="bridge-gap"></div></div></div>' +
     '<div class="piece-inventory">'+inventory+'</div>' +
-    '<div class="feedback-line '+(state.bridge.overflow?"is-warn":"")+'">'+(state.bridge.message || (exact?"ぴったり！橋が完成したよ。":"今は "+fractionText(total)+" ぶん。あと "+fractionText(add(target,{n:-total.n*target.d+total.d*target.n,d:total.d*target.d}))+" …ではなく、目標までの長さを見くらべよう。"))+'</div>' +
+    '<div class="feedback-line '+(state.bridge.overflow?"is-warn":"")+'">'+(state.bridge.message || (exact?"ぴったり！橋が完成したよ。":"今は "+fractionText(total)+" ぶん。目標の線まで、あと少し！"))+'</div>' +
     '<div class="game-toolbar"><div class="left"><button class="soft-button" data-action="bridge-undo" type="button" '+(state.bridge.placed.length?"":"disabled")+'>ひとつもどす</button></div><div class="right">'+(exact?'<button class="primary-button" data-action="bridge-finish" type="button">橋をわたろう！</button>':'')+'</div></div>';
 }
 function renderJarOption(key,f,chosen) {
@@ -332,7 +332,7 @@ function wireCutBoard() {
       state.split.mistakes++;
       state.split.miss={orientation:orientation,position:position,reason:"same"};
       playTone("bad");
-    } else if (Math.abs(position-.5)>.12) {
+    } else if (Math.abs(position-.5)>.08) {
       state.split.mistakes++;
       state.split.miss={orientation:orientation,position:Math.max(.15,Math.min(.85,position)),reason:"off"};
       playTone("bad");
