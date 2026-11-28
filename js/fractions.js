@@ -21,6 +21,7 @@ export function equal(a,b) {
   return compare(a,b) === 0;
 }
 export function fractionText(f) {
+  if (f.n === 0) return "0";
   if (f.n === f.d) return "1";
   if (f.n > f.d) {
     const whole = Math.floor(f.n/f.d);
@@ -30,6 +31,7 @@ export function fractionText(f) {
   return f.n+"/"+f.d;
 }
 export function fractionHTML(f) {
+  if (f.n === 0) return "0";
   if (f.n === f.d) return '<span class="whole-number">1</span>';
   if (f.n > f.d) {
     const whole = Math.floor(f.n/f.d);
