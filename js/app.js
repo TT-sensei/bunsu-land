@@ -257,7 +257,9 @@ function renderClear(stageId) {
   const island = ISLANDS.find(s=>s.id===Number(stageId));
   const reward = REWARDS[Number(stageId)-1];
   const team = stageNavians(stageId);
-  return '<div class="game-board clear-screen pop-in"><div class="clear-stars">★ ★ ★</div><div class="clear-mascots">'+team.map(n=>'<img src="'+n.image+'" alt="'+esc(n.name)+'">').join("")+'</div><h2>'+island.title+' クリア！</h2><p>分数のふしぎをひとつ見つけたね。<br>何度もためして、自分の手でたしかめられたよ！</p><div class="reward-card"><img src="'+reward.image+'" alt="'+reward.name+'"><div><strong>'+reward.name+'をゲット！</strong><span>たから図鑑に追加されたよ。</span></div></div><div class="game-toolbar" style="justify-content:center;margin-top:22px"><button class="soft-button" data-action="replay-stage" type="button">もう一度あそぶ</button><button class="primary-button" data-action="go-map" type="button">島のマップへ</button></div></div>';
+  const stars = progress.stars[String(stageId)] || 3;
+  const starText = Array.from({length:3},(_,i)=>i<stars?"★":"☆").join(" ");
+  return '<div class="game-board clear-screen pop-in"><div class="clear-stars">'+starText+'</div><div class="clear-mascots">'+team.map(n=>'<img src="'+n.image+'" alt="'+esc(n.name)+'">').join("")+'</div><h2>'+island.title+' クリア！</h2><p>分数のふしぎをひとつ見つけたね。<br>何度もためして、自分の手でたしかめられたよ！</p><div class="reward-card"><img src="'+reward.image+'" alt="'+reward.name+'"><div><strong>'+reward.name+'をゲット！</strong><span>たから図鑑に追加されたよ。</span></div></div><div class="game-toolbar" style="justify-content:center;margin-top:22px"><button class="soft-button" data-action="replay-stage" type="button">もう一度あそぶ</button><button class="primary-button" data-action="go-map" type="button">島のマップへ</button></div></div>';
 }
 function renderGame() {
   const id = state.stageId;
