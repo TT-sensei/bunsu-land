@@ -355,3 +355,12 @@ button:disabled{opacity:.42;cursor:not-allowed;transform:none!important}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+/* ===== パッチB：べっかい発見スタンプ＆橋わたり演出 ===== */
+.way-stamp{display:inline-block;margin:10px auto 2px;padding:8px 16px;border:3px dashed #ef8c70;border-radius:14px;color:#d96f52;font-weight:900;font-size:14px;line-height:1.45;text-align:center;transform:rotate(-3deg);background:rgba(255,246,238,.9);box-shadow:0 4px 10px rgba(217,111,82,.16)}
+.clear-screen .way-stamp{display:block;width:fit-content}
+.bridge-crossers{position:absolute;inset:0;z-index:4;pointer-events:none}
+.bridge-crosser{position:absolute;bottom:1px;left:-14%;height:58px;animation:bridge-cross 1s ease-in-out forwards}
+.bridge-crosser img{height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(29,76,67,.25));animation:crosser-bob .26s ease-in-out infinite alternate}
+@keyframes bridge-cross{from{left:-14%}to{left:90%}}
+@keyframes crosser-bob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+@media (prefers-reduced-motion: reduce){.bridge-crosser img{animation:none}.bridge-crosser{animation-duration:.4s}}

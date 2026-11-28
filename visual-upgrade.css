@@ -1,0 +1,200 @@
+/* ===== ぶんすランド 絵本ゲーム風ビジュアル強化 (visual-upgrade.css) =====
+   原案を取り込むにあたり、実画面で確認して次の調整を加えた版：
+   - .island-card / .piece-bar / .keyhole-track / .cauldron は !important を外し、
+     パッチAの発光・選択中・入れすぎ警告などの状態表示が上書きで消えないようにした。
+   - .bridge-track は「川」の背景だけを残し、枠と影の指定を外した（警告色と発光を優先）。
+   - .cauldron のシマー（無限アニメーション）はやめ、きらめきは静止画として重ねた。
+   - .piece-bar / .cauldron の背景は、元の色グラデーションの上に質感だけを重ねた。 */
+body {
+  background-color: #eef8f5;
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(255, 245, 204, 0.85) 0%, rgba(255, 245, 204, 0) 38%),
+    radial-gradient(circle at 86% 16%, rgba(196, 238, 232, 0.7) 0%, rgba(196, 238, 232, 0) 40%),
+    radial-gradient(circle at 50% 95%, rgba(182, 229, 218, 0.65) 0%, rgba(182, 229, 218, 0) 52%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='220' viewBox='0 0 420 220'%3E%3Cg fill='%23ffffff' fill-opacity='0.42'%3E%3Ccircle cx='70' cy='58' r='22'/%3E%3Ccircle cx='95' cy='52' r='28'/%3E%3Ccircle cx='122' cy='60' r='20'/%3E%3Crect x='70' y='56' width='52' height='24' rx='12'/%3E%3Ccircle cx='300' cy='140' r='18'/%3E%3Ccircle cx='322' cy='134' r='24'/%3E%3Ccircle cx='346' cy='142' r='16'/%3E%3Crect x='300' y='138' width='46' height='20' rx='10'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: fixed;
+  color: #244a4b;
+  font-feature-settings: "palt" 1;
+}
+.game-board,
+.clear-screen {
+  background: linear-gradient(180deg, #fffef9 0%, #f9f6ea 100%) !important;
+  border: 2px solid #e6dec5 !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    0 10px 0 rgba(186, 174, 144, 0.28),
+    0 18px 34px rgba(32, 76, 77, 0.12) !important;
+}
+.navian-advice {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfaf0 100%);
+  border: 2px solid #e7dcb8;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    0 4px 12px rgba(72, 62, 34, 0.08);
+}
+.primary-button {
+  border: 2px solid rgba(173, 108, 22, 0.35) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 5px 0 #c9852b,
+    0 8px 16px rgba(173, 108, 22, 0.24) !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease !important;
+}
+.primary-button:not(:disabled):hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.65),
+    0 6px 0 #c9852b,
+    0 12px 20px rgba(173, 108, 22, 0.28) !important;
+}
+.primary-button:not(:disabled):active {
+  transform: translateY(4px) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 1px 0 #c9852b,
+    0 3px 6px rgba(173, 108, 22, 0.2) !important;
+}
+.soft-button,
+.same-button {
+  border: 2px solid #cfe1dc !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    0 4px 0 #bfd4ce,
+    0 6px 12px rgba(32, 76, 77, 0.08) !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+}
+.soft-button:hover,
+.same-button:hover {
+  transform: translateY(-1px);
+}
+.soft-button:active,
+.same-button:active {
+  transform: translateY(3px) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 1px 0 #bfd4ce !important;
+}
+/* !important を外したカード指定：パッチAの「つぎはここ！」発光と枠色を生かす */
+.island-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbf8 100%);
+  border: 2px solid #d5e7e1;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    0 6px 0 #c5dcd5,
+    0 12px 22px rgba(32, 76, 77, 0.11);
+  transition: transform 0.18s cubic-bezier(.22, 1, .36, 1), box-shadow 0.18s ease;
+}
+.island-card:hover {
+  transform: translateY(-4px) scale(1.015);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 1),
+    0 10px 0 #bad5cd,
+    0 18px 28px rgba(32, 76, 77, 0.16);
+}
+.island-card:active {
+  transform: translateY(2px) scale(0.99);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    0 3px 0 #c5dcd5;
+}
+.island-art {
+  box-shadow: inset 0 -10px 18px rgba(32, 76, 77, 0.08), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+.island-art img.mascot-img,
+.hero-mascots img,
+.clear-mascots img {
+  filter: drop-shadow(0 6px 8px rgba(32, 76, 77, 0.2));
+}
+#cutBoard {
+  background-color: #f6e7cb;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(181, 134, 72, 0.06) 0px,
+      rgba(181, 134, 72, 0.06) 14px,
+      transparent 14px,
+      transparent 28px
+    ),
+    radial-gradient(circle at 50% 45%, rgba(255, 252, 240, 0.65), rgba(217, 178, 121, 0.22));
+  border: 3px solid #d7b27c !important;
+  box-shadow:
+    inset 0 3px 8px rgba(133, 92, 41, 0.16),
+    0 6px 0 #c59b62,
+    0 12px 20px rgba(92, 62, 24, 0.12) !important;
+}
+@keyframes vu-water-flow {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 84px 0, 0 0; }
+}
+/* 川の背景だけ採用。枠色（入れすぎ警告）と影（ぴったり発光）は既存・パッチAを優先する */
+.bridge-track {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='24' viewBox='0 0 84 24'%3E%3Cpath d='M0 12 Q 21 6, 42 12 T 84 12' fill='none' stroke='%23ffffff' stroke-opacity='0.38' stroke-width='2.5'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #9dddf0 0%, #6fc4e1 100%);
+  background-size: 84px 24px, 100% 100%;
+  animation: vu-water-flow 3.6s linear infinite;
+}
+/* 元の温かいグラデーションの上に質感だけを重ねる。選択中の色は既存ルール（詳細度で上）が勝つ */
+.piece-bar {
+  border: 2px solid rgba(112, 74, 34, 0.24);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, 0.06) 100%),
+    linear-gradient(145deg, #fff6da, #ffeec2);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.65),
+    0 4px 0 rgba(96, 68, 36, 0.28),
+    0 6px 10px rgba(32, 76, 77, 0.1);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.piece-bar:hover {
+  transform: translateY(-2px);
+}
+/* なべ：きらめきと泡を元の紫グラデーションの上に重ねる。シマーアニメーションは外した */
+.cauldron {
+  background-image:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.35), transparent 45%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='48' viewBox='0 0 64 48'%3E%3Ccircle cx='16' cy='32' r='4' fill='%23ffffff' fill-opacity='0.28'/%3E%3Ccircle cx='44' cy='18' r='5.5' fill='%23fff6c2' fill-opacity='0.3'/%3E%3Ccircle cx='30' cy='40' r='3' fill='%23ffffff' fill-opacity='0.25'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, #d3c5e7, #f2e8fb 40%, #c8b9e2);
+  box-shadow:
+    inset 0 6px 16px rgba(255, 255, 255, 0.25),
+    inset 0 -8px 16px rgba(30, 18, 60, 0.2),
+    0 10px 22px rgba(79, 54, 128, 0.2);
+}
+.jar-option {
+  background-image: linear-gradient(125deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.1) 42%, rgba(255, 255, 255, 0) 46%);
+  border: 2px solid rgba(114, 152, 178, 0.42);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.85),
+    0 4px 0 rgba(105, 138, 162, 0.32),
+    0 8px 14px rgba(32, 76, 77, 0.1);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.jar-option:hover {
+  transform: translateY(-2px) rotate(-1.5deg);
+}
+/* 金の鍵穴。!important を外し、入れすぎ警告（.is-over）が勝てるようにした */
+.keyhole-track {
+  background: linear-gradient(180deg, #fff5cf 0%, #f3d689 100%);
+  border: 3px solid #d49f3a;
+  box-shadow:
+    inset 0 3px 8px rgba(138, 92, 16, 0.2),
+    0 4px 0 #bd8828;
+}
+.mission-label {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  letter-spacing: 0.02em;
+}
+.feedback-line {
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.clear-screen {
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(255, 232, 154, 0.48) 0%, rgba(255, 232, 154, 0) 56%),
+    linear-gradient(180deg, #fffef8 0%, #fdf7e3 100%) !important;
+  border-color: #ebc972 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bridge-track { animation: none; }
+}

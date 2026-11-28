@@ -11,7 +11,7 @@
 | 島のボス（守り手） | js/config.js | BOSSES |
 | ナビアンの画像・名前・ひとこと | js/config.js | NAVIANS |
 | わけわけ島のお題 | js/config.js | SPLIT_MISSIONS |
-| パズル島の目標・パーツ | js/config.js | BRIDGE_GAME |
+| パズル島の目標・パーツ | js/config.js | BRIDGE_ROUNDS / MAGIC_ROUNDS |
 | くらべる島の問題 | js/config.js | COMPARE_ROUNDS |
 | たからの島の宝箱と素材 | js/config.js | TREASURE.levels |
 | 宝物やバッジ | js/config.js | REWARDS |
@@ -29,7 +29,7 @@ people はおすそわけ先の人数です。2等分なら2、4等分なら4に
 
 ### パズル島
 
-BRIDGE_GAME.target が目標の分数、pieces が手持ちのパーツです。パーツは {n:1,d:4} のように分子 n と分母 d で指定します。
+BRIDGE_ROUNDS がパズル島のおかわり問題です。各ラウンドの target が目標の分数、pieces が手持ちのパーツです。パーツは {n:1,d:4} のように分子 n と分母 d で指定します。遊んだ回数に応じて 1→2→3→1… と切り替わります。各回とも、目標を2通り以上の作りかたで組める構成にしてください。
 
 パーツを追加・削除するときは、目標にちょうど届く組み合わせが少なくとも1つ残るようにしてください。
 
@@ -41,7 +41,7 @@ COMPARE_ROUNDS に問題を追加できます。a と b がくらべる分数、
 
 ### まほうの島
 
-現在の鍋の目標は js/app.js 内の renderMagic と magic-pour にあります。初期のかけらは startStage 内で作っています。目標や初期素材を変える場合は、両方を同じ値にそろえてください。
+まほうの島のおかわり問題は MAGIC_ROUNDS です。各ラウンドの target が鍋の目標、pieces が初期のかけら（label 付き）です。分ける・くっつける操作で目標に届く構成にしてください。
 
 「分ける」は選んだ 1/d を2つの 1/(2d) にし、「くっつける」は選んだ2つの分数を足します。分けても合計量が変わらないことを中心に調整してください。
 

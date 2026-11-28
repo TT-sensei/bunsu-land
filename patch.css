@@ -1,0 +1,231 @@
+/* ===== ぶんすランド 見た目＆手触りパッチ (patch.css) =====
+   既存レイアウトの高さ・余白は変えず、モーションとオーバーレイだけで底上げする。 */
+
+/* 1. ナビアンの待機モーション（生きている感じ） */
+@keyframes pl-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.02); }
+}
+@keyframes pl-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-12px) scale(1.08) rotate(-4deg); }
+  60% { transform: translateY(-3px) scale(0.98) rotate(3deg); }
+}
+@keyframes pl-wobble {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px) rotate(-3deg); }
+  75% { transform: translateX(5px) rotate(3deg); }
+}
+@keyframes pl-glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(242, 189, 89, 0.55), 0 8px 20px rgba(32, 76, 77, 0.12); }
+  50% { box-shadow: 0 0 0 8px rgba(242, 189, 89, 0), 0 12px 26px rgba(242, 189, 89, 0.28); }
+}
+@keyframes pl-pop-badge {
+  0% { transform: scale(0.6) translateY(6px); opacity: 0; }
+  70% { transform: scale(1.08) translateY(-2px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+@keyframes pl-sparkle-fall {
+  0% { transform: translate(0, 0) scale(0.6) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(var(--rot)); opacity: 0; }
+}
+@keyframes pl-shine {
+  0% { background-position: -140% 0; }
+  100% { background-position: 240% 0; }
+}
+
+.hero-mascots img {
+  animation: pl-float 3.2s ease-in-out infinite;
+}
+.hero-mascots img:nth-child(2) { animation-delay: .4s; }
+.hero-mascots img:nth-child(3) { animation-delay: .8s; }
+
+.island-art img.mascot-img,
+.navian-advice img,
+.clear-mascots img {
+  animation: pl-float 3.4s ease-in-out infinite;
+}
+.navian-gang img {
+  transition: transform .2s ease;
+}
+.navian-gang figure:hover img {
+  transform: translateY(-4px) scale(1.06);
+}
+
+/* ナビアンの感情リアクション */
+.navian-advice { position: relative; transition: background .25s, border-color .25s; }
+.navian-advice.pl-happy { background: #fff9df; border-color: #f0c96d; }
+.navian-advice.pl-happy img { animation: pl-hop .55s ease 2; }
+.navian-advice.pl-oops { background: #fff3ee; border-color: #f0b9a8; }
+.navian-advice.pl-oops img { animation: pl-wobble .38s ease 2; }
+
+.pl-reaction {
+  position: absolute;
+  top: -11px;
+  right: 10px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 900;
+  background: #f2bd59;
+  color: #4e3a1f;
+  box-shadow: 0 4px 10px rgba(78, 58, 31, .16);
+  animation: pl-pop-badge .32s ease forwards;
+  pointer-events: none;
+}
+.navian-advice.pl-oops .pl-reaction {
+  background: #ffd8cb;
+  color: #8c3f2e;
+}
+
+/* 2. ボタンの「ぷにっ」とした押し心地 */
+.primary-button:active,
+.soft-button:active,
+.piece-bar:active,
+.jar-option:active,
+.same-button:active {
+  transform: translateY(2px) scale(0.97) !important;
+}
+
+.primary-button {
+  background-image: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%);
+  background-size: 220% 100%;
+}
+.primary-button:not(:disabled):hover {
+  animation: pl-shine .9s ease;
+}
+
+/* 3. マップ画面：島カードの★評価と「つぎはここ！」案内 */
+.pl-island-stars {
+  position: absolute;
+  left: 8px;
+  bottom: 7px;
+  z-index: 2;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(255, 253, 245, 0.92);
+  border: 1px solid #ecd38f;
+  color: #d99116;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  box-shadow: 0 3px 8px rgba(32, 76, 77, .12);
+}
+.pl-next-tag {
+  position: absolute;
+  left: 8px;
+  bottom: 7px;
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #ef8c70;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+  box-shadow: 0 3px 8px rgba(239, 140, 112, .35);
+}
+.island-card.pl-next-island {
+  border-color: rgba(239, 140, 112, .55);
+  animation: pl-glow-pulse 2.6s ease-in-out infinite;
+}
+
+/* 4. わけわけ島：リアルタイム・スライス軌跡 */
+.pl-slice-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+}
+.pl-slice-glow {
+  stroke: rgba(255, 248, 200, 0.65);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.pl-slice-core {
+  stroke: #ffffff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 4 2;
+}
+.pl-slice-tip {
+  fill: #fff7c2;
+  stroke: #e89c45;
+  stroke-width: 0.9;
+}
+
+/* 5. 「ぴったり！」達成時のオーラ演出 */
+.game-board.pl-exact .bridge-track,
+.game-board.pl-exact .cauldron,
+.game-board.pl-exact .keyhole-track {
+  box-shadow: 0 0 0 4px rgba(242, 189, 89, 0.65), 0 0 24px rgba(242, 189, 89, 0.45);
+  transition: box-shadow .3s ease;
+}
+.game-board.pl-exact .primary-button[data-action$="finish"],
+.game-board.pl-exact .primary-button[data-action="treasure-open"],
+.game-board.pl-exact .primary-button[data-action="split-share"] {
+  animation: pl-glow-pulse 1.5s ease-in-out infinite;
+}
+
+/* 6. クリア画面のきずなチップ（実データ表示） */
+.pl-bond-strip {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 4px;
+}
+.pl-bond-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: #f3faf5;
+  border: 1px solid #cbe4d3;
+  font-size: 11px;
+  font-weight: 800;
+  color: #2c6654;
+}
+.pl-bond-bar {
+  width: 44px;
+  height: 7px;
+  border-radius: 99px;
+  background: #dcece2;
+  overflow: hidden;
+}
+.pl-bond-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f2bd59, #ef8c70);
+  border-radius: 99px;
+  transition: width .6s ease;
+}
+
+/* 7. 軽量パーティクル層 */
+.pl-fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  overflow: hidden;
+}
+.pl-particle {
+  position: absolute;
+  font-size: 18px;
+  line-height: 1;
+  animation: pl-sparkle-fall var(--dur, .9s) cubic-bezier(.15, .75, .35, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-mascots img,
+  .island-art img.mascot-img,
+  .navian-advice img,
+  .clear-mascots img,
+  .island-card.pl-next-island,
+  .game-board.pl-exact .primary-button {
+    animation: none !important;
+  }
+  .pl-particle { display: none; }
+}
