@@ -26,10 +26,10 @@ const progress = loadProgress();
 const state = {
   screen:"map", stageId:null,
   split:{round:0,cuts:[],miss:null,mistakes:0},
-  bridge:{placed:[],used:[],overflow:false,message:""},
-  compare:{round:0,result:null},
-  magic:{inventory:[],selected:[],poured:[],overflow:false,message:""},
-  treasure:{step:0,inventory:[],selected:[],placed:[],comparePassed:false,feedback:"",overflow:false}
+  bridge:{placed:[],used:[],overflow:false,message:"",mistakes:0},
+  compare:{round:0,result:null,mistakes:0},
+  magic:{inventory:[],selected:[],poured:[],overflow:false,message:"",mistakes:0},
+  treasure:{step:0,inventory:[],selected:[],placed:[],comparePassed:false,feedback:"",overflow:false,mistakes:0}
 };
 
 function saveProgress() {
@@ -139,14 +139,14 @@ function startStage(id) {
   state.stageId = Number(id);
   state.screen = "game";
   state.split = {round:0,cuts:[],miss:null,mistakes:0};
-  state.bridge = {placed:[],used:[],overflow:false,message:""};
-  state.compare = {round:0,result:null};
+  state.bridge = {placed:[],used:[],overflow:false,message:"",mistakes:0};
+  state.compare = {round:0,result:null,mistakes:0};
   state.magic = {
     inventory:[makePiece(1,2,"半分"),makePiece(1,4,"四分の一"),makePiece(1,4,"四分の一")],
-    selected:[],poured:[],overflow:false,message:""
+    selected:[],poured:[],overflow:false,message:"",mistakes:0
   };
   const firstLevel = TREASURE.levels[0];
-  state.treasure = {step:0,inventory:newTreasureInventory(firstLevel),selected:[],placed:[],comparePassed:false,feedback:"",overflow:false};
+  state.treasure = {step:0,inventory:newTreasureInventory(firstLevel),selected:[],placed:[],comparePassed:false,feedback:"",overflow:false,mistakes:0};
   render();
 }
 function renderSplit() {
@@ -298,7 +298,8 @@ function finishStage(id) {
   const reward = REWARDS[Number(id)-1];
   progress.cleared = Array.from(new Set(progress.cleared.concat(Number(id))));
   progress.rewards = Array.from(new Set(progress.rewards.concat(reward.id)));
-  progress.stars[String(id)] = 3;
+  const mistakes = id===1 ? state.split.mistakes : id===2 ? state.bridge.mistakes : id===3 ? state.compare.mistakes : id===4 ? state.magic.mistakes : state.treasure.mistakes;
+  progress.stars[String(id)] = mistakes===0 ? 3 : mistakes<=2 ? 2 : 1;
   state.screen = "clear";
   playTone("win");
   render();
@@ -367,6 +368,7 @@ function addBridgePiece(index) {
   const next = add(totalOf(state.bridge.placed),piece);
   if (compare(next,BRIDGE_GAME.target)>0) {
     state.bridge.overflow=true;
+    state.bridge.mistakes++;
     state.bridge.message="ながすぎるよ！橋からはみ出しちゃった。ひとつもどしてみよう。";
     playTone("bad");
   } else {
@@ -405,6 +407,7 @@ function currentAction(action,button) {
     const actual=compare(q.a,q.b)===0?"same":compare(q.a,q.b)>0?"a":"b";
     const correct=choice===actual;
     state.compare.result={choice:choice,actual:actual,correct:correct};
+    if (!correct) state.compare.mistakes++;
     if (correct) playTone("tap"); else playTone("bad");
     renderGame();return;
   }
@@ -441,7 +444,7 @@ function currentAction(action,button) {
     const target={n:3,d:4};
     const newTotal=add(totalOf(state.magic.poured),totalOf(chosen));
     if (compare(newTotal,target)>0) {
-      state.magic.overflow=true;state.magic.message="あわがボコボコ！入れすぎちゃった。ひとつもどしてみよう。";playTone("bad");
+      state.magic.overflow=true;state.magic.mistakes++;state.magic.message="あわがボコボコ！入れすぎちゃった。ひとつもどしてみよう。";playTone("bad");
     } else {
       state.magic.poured=state.magic.poured.concat(chosen.map(p=>({n:p.n,d:p.d,label:p.label})));
       state.magic.inventory=state.magic.inventory.filter(p=>!state.magic.selected.includes(p.id));
@@ -477,6 +480,7 @@ function currentAction(action,button) {
       state.treasure.feedback="正解！1/2のほうが大きいね。この石を鍵に使おう。";
       playTone("tap");
     } else {
+      state.treasure.mistakes++;
       state.treasure.feedback="びんの中身を思いうかべてみよう。半分と、4つに分けた1つ分。";
       playTone("bad");
     }
@@ -495,6 +499,7 @@ function currentAction(action,button) {
     const target=TREASURE.levels[state.treasure.step].target;
     if (compare(next,target)>0) {
       state.treasure.overflow=true;
+      state.treasure.mistakes++;
       state.treasure.feedback="大きすぎて鍵穴からはみ出したよ。かけらを選びなおそう。";
       playTone("bad");
     } else {
