@@ -29,7 +29,7 @@ function loadProgress() {
 const progress = loadProgress();
 const state = {
   screen:"map", stageId:null, playIndex:0, clearEvolutions:[], clearFirst:false,
-  split:{round:0,cuts:[],miss:null,mistakes:0},
+  split:{round:0,cuts:[],miss:null,mistakes:0,checking:false},
   bridge:{placed:[],used:[],overflow:false,message:"",mistakes:0},
   compare:{round:0,result:null,mistakes:0},
   magic:{inventory:[],selected:[],poured:[],overflow:false,message:"",mistakes:0},
@@ -67,6 +67,10 @@ function playTone(kind) {
 }
 function esc(text) {
   return String(text).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+// 文中の「3/4」のような分数を、縦積みの分数表示にそろえる
+function fracText(s) {
+  return esc(s).replace(/(\d+)\/(\d+)/g,(m,n,d)=>fractionHTML({n:Number(n),d:Number(d)}));
 }
 function makePiece(n,d,label) {
   return {id:"piece-"+(++pieceSequence),n:n,d:d,label:label || "かけら"};
@@ -123,7 +127,7 @@ function sidePanel(stageId, tip) {
   return '<aside class="side-panel">' +
     '<div class="navian-advice"><img src="'+navianImage(guide)+'" alt="'+esc(navianName(guide))+'"><div><strong>'+esc(navianName(guide))+'のひとこと</strong><p>'+esc(guide.line)+'</p></div></div>' +
     '<div class="navian-gang">'+team.map(n=>'<figure><img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'"><figcaption>'+esc(navianName(n))+'</figcaption></figure>').join("")+'</div>' +
-    '<div><button class="tip-toggle" data-action="show-tip" type="button">ナビアンのヒントを見る</button><div class="tip-body" id="tipBody">'+esc(tip)+'</div></div>' +
+    '<div><button class="tip-toggle" data-action="show-tip" type="button">ナビアンのヒントを見る</button><div class="tip-body" id="tipBody">'+fracText(tip)+'</div></div>' +
   '</aside>';
 }
 function gameHeading(island) {
@@ -188,7 +192,7 @@ function startStage(id) {
   progress.plays[String(state.stageId)] = state.playIndex + 1;
   state.clearEvolutions = [];
   state.clearFirst = false;
-  state.split = {round:0,cuts:[],miss:null,mistakes:0};
+  state.split = {round:0,cuts:[],miss:null,mistakes:0,checking:false};
   state.bridge = {placed:[],used:[],overflow:false,message:"",mistakes:0};
   state.compare = {round:0,result:null,mistakes:0};
   state.magic = {
@@ -218,47 +222,51 @@ function renderSplit() {
     extra = '<div class="miss-card"><strong>'+(miss.reason==="same"?"同じ向きに切ったね。":"おっと！大きさがちがうみたい。")+'</strong><p>'+(miss.reason==="same"?"もう一本は、ちがう向きにスーッと切ってみよう。":"切った線の左右（上下）を重ねると、こんなに差があるよ。真ん中をねらってみよう！")+'</p>'+(miss.reason==="same"?"":'<div class="miss-bars"><span style="width:'+pct+'%">'+pct+'%</span><span style="width:'+(100-pct)+'%">'+(100-pct)+'%</span></div>')+'</div>';
   }
   const done = state.split.cuts.length >= (mission.parts===2?1:2);
+  const layout = cols===2&&rows===2 ? "layout-4" : cols===2 ? "layout-2h" : rows===2 ? "layout-2v" : "";
+  const boardState = state.split.checking ? " is-checking" : done ? " is-done-pending" : "";
   const recipients = NAVIANS.slice(1,1+mission.people).map(n=>'<div class="recipient"><img src="'+navianImage(n)+'" alt=""><span>'+esc(navianName(n))+'</span></div>').join("");
   return '<div class="mission-label">MISSION '+(state.split.round+1)+' / '+SPLIT_MISSIONS.length+'</div>' +
-    '<div class="mission-title">'+mission.name+'：'+mission.prompt+'</div><p class="mission-copy">パンを指でスーッとなぞって切ってみよう。切る線は、まんなかを通るといいよ。</p>' +
-    '<div class="cut-area-wrap"><div class="cut-board" id="cutBoard" aria-label="パンをスワイプして切る"><div class="cut-grid" style="grid-template-columns:repeat('+cols+',1fr);grid-template-rows:repeat('+rows+',1fr)">'+Array.from({length:cols*rows},()=>'<div class="cut-piece"></div>').join("")+'</div>'+guide+cutLines+missLine+'</div><div class="cut-hint">'+(done?"いい感じ！ナビアンにおすそわけしよう。":"パンの上を、端から端までスーッとなぞってね。")+'</div></div>' +
+    '<div class="mission-title">'+fracText(mission.name+'：'+mission.prompt)+'</div><p class="mission-copy">パンを指でスーッとなぞって切ってみよう。切る線は、まんなかを通るといいよ。</p>' +
+    '<div class="cut-area-wrap"><div class="cut-board '+layout+boardState+'" id="cutBoard" aria-label="パンをスワイプして切る"><div class="cut-grid" style="grid-template-columns:repeat('+cols+',1fr);grid-template-rows:repeat('+rows+',1fr)">'+Array.from({length:cols*rows},()=>'<div class="cut-piece"></div>').join("")+'</div>'+guide+cutLines+missLine+'</div><div class="cut-hint">'+(done?"いい感じ！ナビアンにおすそわけしよう。":"パンの上を、端から端までスーッとなぞってね。")+'</div>'+(state.split.checking?'<div class="share-banner pop-in">重ねてみたら… おなじ大きさ！</div>':'')+'</div>' +
     extra +
     (done?'<div class="recipient-row">'+recipients+'</div>':'') +
-    '<div class="game-toolbar"><div class="left"><button class="soft-button" data-action="split-reset" type="button">↺ もとにもどす</button></div><div class="right">'+(done?'<button class="primary-button" data-action="split-share" type="button">みんなにおすそわけ！</button>':'<span class="feedback-line">切った数：'+state.split.cuts.length+' / '+(mission.parts===2?1:2)+'</span>')+'</div></div>';
+    '<div class="game-toolbar"><div class="left"><button class="soft-button" data-action="split-reset" type="button">↺ もとにもどす</button></div><div class="right">'+(done?'<button class="primary-button" data-action="split-share" type="button" '+(state.split.checking?"disabled":"")+'>みんなにおすそわけ！</button>':'<span class="feedback-line">切った数：'+state.split.cuts.length+' / '+(mission.parts===2?1:2)+'</span>')+'</div></div>';
 }
 function renderBridge() {
   const target = BRIDGE_GAME.target;
   const total = totalOf(state.bridge.placed);
   const current = total.n/total.d;
   const goal = target.n/target.d;
-  const ratio = current/goal;
   const segments = state.bridge.placed.map(p=>'<div class="bridge-segment" style="flex:0 0 '+(current>0?(p.n/p.d/current*100):0)+'%">'+fractionHTML(p)+'</div>').join("");
   const usedSet = state.bridge.used;
-  const inventory = BRIDGE_GAME.pieces.map((p,i)=>'<button class="piece-chip" data-action="bridge-add" data-index="'+i+'" draggable="true" data-drag-index="'+i+'" type="button" '+(usedSet.includes(i)?"disabled":"")+'><span class="fraction">'+fractionHTML(p)+'</span><small>パーツ '+(i+1)+'</small></button>').join("");
+  const inventory = BRIDGE_GAME.pieces.map((p,i)=>'<button class="piece-bar" data-action="bridge-add" data-index="'+i+'" draggable="true" data-drag-index="'+i+'" type="button" style="width:calc('+(p.n/p.d*100)+'% - 6px)" '+(usedSet.includes(i)?"disabled":"")+'>'+fractionHTML(p)+'<small>パーツ '+(i+1)+'</small></button>').join("");
   const exact = equal(total,target);
-  return '<div class="mission-label">BRIDGE REPAIR</div><div class="mission-title">'+BRIDGE_GAME.prompt+'</div><p class="mission-copy">パーツをタップするか、橋の上までドラッグしてね。ちょうど3/4になったら橋がつながるよ。</p>' +
-    '<div class="bridge-wrap"><div class="bridge-bank"><div class="bridge-track '+(state.bridge.overflow?"is-over":"")+'" id="bridgeDrop"><div class="bridge-fill" style="width:'+Math.max(0,Math.min(100,ratio*100))+'%">'+segments+'</div></div><div class="bridge-target"><span>スタート</span><span>目標 '+fractionHTML(target)+'</span></div><div class="bridge-gap"></div></div></div>' +
-    '<div class="piece-inventory">'+inventory+'</div>' +
-    '<div class="feedback-line '+(state.bridge.overflow?"is-warn":"")+'">'+(state.bridge.message || (exact?"ぴったり！橋が完成したよ。":"今は "+fractionText(total)+" ぶん。目標の線まで、あと少し！"))+'</div>' +
+  return '<div class="mission-label">BRIDGE REPAIR</div><div class="mission-title">'+fracText(BRIDGE_GAME.prompt)+'</div><p class="mission-copy">パーツをタップするか、橋の上までドラッグしてね。ちょうど'+fractionHTML(target)+'になったら橋がつながるよ。</p>' +
+    '<div class="bridge-wrap"><div class="bridge-bank"><div class="bridge-track '+(state.bridge.overflow?"is-over":"")+'" id="bridgeDrop"><div class="bridge-fill" style="width:'+Math.max(0,Math.min(100,current*100))+'%">'+segments+'</div><div class="bridge-flag" style="left:'+(goal*100)+'%"><span>🚩</span><i></i></div></div><div class="bridge-target"><span class="bt-start">スタート</span><span class="bt-goal" style="left:'+(goal*100)+'%">🚩 目標 '+fractionHTML(target)+'</span></div><div class="bridge-gap"></div></div></div>' +
+    '<div class="bar-list bridge-bars">'+inventory+'</div>' +
+    '<div class="feedback-line '+(state.bridge.overflow?"is-warn":"")+'">'+(state.bridge.message || (exact?"ぴったり！橋が完成したよ。":"今は "+fractionHTML(total)+" ぶん。目標の旗まで、あと少し！"))+'</div>' +
     '<div class="game-toolbar"><div class="left"><button class="soft-button" data-action="bridge-undo" type="button" '+(state.bridge.placed.length?"":"disabled")+'>ひとつもどす</button></div><div class="right">'+(exact?'<button class="primary-button" data-action="bridge-finish" type="button">橋をわたろう！</button>':'')+'</div></div>';
 }
 function renderJarOption(key,f,chosen) {
-  return '<button class="jar-option '+(chosen?"is-chosen":"")+'" data-action="compare-pick" data-choice="'+key+'" type="button"><div class="jar"><div class="jar-fill" style="height:'+percent(f)+'%"></div></div><span class="jar-label">'+fractionHTML(f)+'</span><span class="jar-sub">ジュース '+fractionText(f)+'</span></button>';
+  let lines = "";
+  for (let k=1;k<f.d;k++) lines += '<span class="jar-line" style="bottom:'+(k/f.d*100)+'%"></span>';
+  return '<button class="jar-option '+(chosen?"is-chosen":"")+'" data-action="compare-pick" data-choice="'+key+'" type="button"><div class="jar"><div class="jar-fill" style="height:'+percent(f)+'%"></div>'+lines+'</div><span class="jar-label">'+fractionHTML(f)+'</span><span class="jar-sub">ジュース '+fractionText(f)+'</span></button>';
 }
 function renderCompare() {
   const q = COMPARE_ROUNDS[state.compare.round];
   const r = state.compare.result;
   const options = renderJarOption("a",q.a,r&&r.choice==="a") + renderJarOption("b",q.b,r&&r.choice==="b");
-  const result = r ? '<div class="compare-result"><strong>'+(r.correct?"そのとおり！":"おしい！")+ '</strong><p>'+(r.correct?q.explain:(r.actual==="same"?"2つは同じ量だよ。":"右と左のびんの液面を見くらべてみよう。"))+'</p></div>' : "";
+  const result = r ? '<div class="compare-result"><strong>'+(r.correct?"そのとおり！":"おしい！")+ '</strong><p>'+(r.correct?fracText(q.explain):(r.actual==="same"?"2つは同じ量だよ。":"右と左のびんの液面を見くらべてみよう。"))+'</p></div>' : "";
   const action = r ? (r.correct?'<button class="primary-button" data-action="compare-next" type="button">つぎのくらべっこ →</button>':'<button class="soft-button" data-action="compare-retry" type="button">もう一度えらぶ</button>') : "";
   return '<div class="mission-label">COMPARE '+(state.compare.round+1)+' / '+COMPARE_ROUNDS.length+'</div>' +
-    '<div class="mission-title">'+q.prompt+'</div><p class="mission-copy">びんの形も大きさも同じだよ。中に入っている量を、目で見くらべよう。</p>' +
+    '<div class="mission-title">'+fracText(q.prompt)+'</div><p class="mission-copy">びんの形も大きさも同じだよ。中に入っている量を、目で見くらべよう。</p>' +
     '<div class="jar-row">'+options+'</div><div style="display:flex;justify-content:center"><button class="same-button" data-action="compare-pick" data-choice="same" type="button">おなじ！</button></div>' +
     result + '<div class="game-toolbar"><div class="left"><span class="feedback-line">液面の高さに注目！</span></div><div class="right">'+action+'</div></div>';
 }
 function renderMagicPiece(piece) {
   const selected = state.magic.selected.includes(piece.id);
-  return '<button class="piece-chip '+(selected?"is-selected":"")+'" data-action="magic-select" data-id="'+piece.id+'" type="button"><span>'+fractionHTML(piece)+'</span><small>'+esc(piece.label)+'</small></button>';
+  const w = Math.min(100, piece.n/piece.d*100);
+  return '<button class="piece-bar '+(selected?"is-selected":"")+'" data-action="magic-select" data-id="'+piece.id+'" type="button" style="width:calc('+w+'% - 6px)">'+fractionHTML(piece)+'<small>'+esc(piece.label)+'</small></button>';
 }
 function renderMagic() {
   const target = {n:3,d:4};
@@ -270,10 +278,11 @@ function renderMagic() {
   const canCombine = chosen.length>=2;
   const poured = state.magic.poured.map(p=>'<span class="placed-tag">'+fractionHTML(p)+'</span>').join("");
   const liquidHeight = Math.min(100,(total.n/total.d)/(target.n/target.d)*75);
-  return '<div class="mission-label">MAGIC MIX</div><div class="mission-title">調合なべを3/4まで満たそう！</div><p class="mission-copy">かけらを選んで、分けたり、くっつけたり。できたら鍋に注いでみよう。</p>' +
-    '<div class="cauldron-wrap"><div class="cauldron" style="--target-height:75%"><div class="cauldron-liquid" style="height:'+liquidHeight+'%"></div><div class="cauldron-mark"><span>目標 '+fractionHTML(target)+'</span></div></div><div class="magic-actions"><button class="soft-button" data-action="magic-split" type="button" '+(canSplit?"":"disabled")+'>✂ 2つに分ける</button><button class="soft-button" data-action="magic-combine" type="button" '+(canCombine?"":"disabled")+'>✦ くっつける</button><button class="primary-button" data-action="magic-pour" type="button" '+(selectedCount?"":"disabled")+'>なべに注ぐ</button><button class="soft-button" data-action="magic-undo" type="button" '+(state.magic.poured.length?"":"disabled")+'>ひとつもどす</button></div></div>' +
+  const scale = '<div class="cauldron-scale"><span class="cl" style="bottom:25%"><em>'+fractionText({n:1,d:4})+'</em></span><span class="cl" style="bottom:50%"><em>'+fractionText({n:1,d:2})+'</em></span><span class="cl is-target" style="bottom:75%"><em>'+fractionText({n:3,d:4})+'</em></span></div>';
+  return '<div class="mission-label">MAGIC MIX</div><div class="mission-title">調合なべを'+fractionHTML(target)+'まで満たそう！</div><p class="mission-copy">かけらを選んで、分けたり、くっつけたり。できたら鍋に注いでみよう。</p>' +
+    '<div class="cauldron-wrap"><div class="cauldron" style="--target-height:75%"><div class="cauldron-liquid" style="height:'+liquidHeight+'%"></div>'+scale+'<div class="cauldron-mark"><span>目標 '+fractionHTML(target)+'</span></div></div><div class="magic-actions"><button class="soft-button" data-action="magic-split" type="button" '+(canSplit?"":"disabled")+'>✂ 2つに分ける</button><button class="soft-button" data-action="magic-combine" type="button" '+(canCombine?"":"disabled")+'>✦ くっつける</button><button class="primary-button" data-action="magic-pour" type="button" '+(selectedCount?"":"disabled")+'>なべに注ぐ</button><button class="soft-button" data-action="magic-undo" type="button" '+(state.magic.poured.length?"":"disabled")+'>ひとつもどす</button></div></div>' +
     '<div class="mix-summary"><span>手もちのかけら</span><span>なべ '+fractionHTML(total)+' / '+fractionHTML(target)+'</span></div>' +
-    '<div class="piece-inventory">'+(state.magic.inventory.map(renderMagicPiece).join("") || '<span class="collection-note">手もちのかけらはないよ。</span>')+'</div>' +
+    '<div class="piece-inventory bar-list">'+(state.magic.inventory.map(renderMagicPiece).join("") || '<span class="collection-note">手もちのかけらはないよ。</span>')+'</div>' +
     '<div class="placed-tray">'+(poured||'<span class="collection-note">注いだかけらは、ここに並ぶよ。</span>')+'</div>' +
     '<div class="feedback-line '+(state.magic.overflow?"is-warn":"")+'">'+(state.magic.message || (exact?"ぴったり！魔法陣が光りはじめたよ。":"かけらを選んで、なべに注いでみよう。"))+'</div>' +
     '<div class="game-toolbar"><div class="left"><button class="soft-button" data-action="magic-reset" type="button">最初からやりなおす</button></div><div class="right">'+(exact?'<button class="primary-button" data-action="magic-finish" type="button">調合できた！</button>':'')+'</div></div>';
@@ -289,8 +298,11 @@ function renderTreasure() {
   const selectedCount = state.treasure.selected.length;
   const inventory = state.treasure.inventory.map(p=>{
     const selected = state.treasure.selected.includes(p.id);
-    return '<button class="piece-chip '+(selected?"is-selected":"")+'" data-action="treasure-select" data-id="'+p.id+'" type="button"><span>'+fractionHTML(p)+'</span><small>'+esc(p.label)+'</small></button>';
+    const w = Math.min(100, p.n/p.d*100);
+    return '<button class="piece-bar '+(selected?"is-selected":"")+'" data-action="treasure-select" data-id="'+p.id+'" type="button" style="width:calc('+w+'% - 6px)">'+fractionHTML(p)+'<small>'+esc(p.label)+'</small></button>';
   }).join("");
+  let keyholeScale = "";
+  for (let k=1;k<target.n;k++) keyholeScale += '<span style="left:'+(k/target.n*100)+'%"></span>';
   const placed = state.treasure.placed.map(p=>'<div class="keyhole-piece" style="flex:0 0 '+(sumValue>0?(p.n/p.d/sumValue*100):0)+'%">'+fractionHTML(p)+'</div>').join("");
   const comparePrompt = level.compare && !state.treasure.comparePassed ?
     '<div class="compare-inscription"><strong>石碑の問い：大きいほうを使おう</strong><button data-action="treasure-compare" data-choice="a" type="button">'+fractionHTML({n:1,d:2})+'</button><span>それとも</span><button data-action="treasure-compare" data-choice="b" type="button">'+fractionHTML({n:1,d:4})+'</button></div>' : "";
@@ -302,10 +314,10 @@ function renderTreasure() {
   const boss = getBoss(5);
   const bossBanner = (level.boss && boss) ? '<div class="treasure-boss"><img src="'+boss.image+'" alt="'+esc(boss.name)+'"><div><strong>島のボス '+esc(boss.name)+'</strong><p>「'+esc(boss.line)+'」</p></div></div>' : "";
   return '<div class="mission-label">ANCIENT KEY CRAFT · '+(state.treasure.step+1)+' / '+TREASURE.levels.length+'</div>' +
-    '<div class="mission-title">'+level.title+'：'+level.prompt+'</div><p class="mission-copy">かけらを選んで「はめこむ」。入れすぎても大丈夫、もどしてやりなおせるよ。</p>' +
+    '<div class="mission-title">'+fracText(level.title+'：'+level.prompt)+'</div><p class="mission-copy">かけらを選んで「はめこむ」。入れすぎても大丈夫、もどしてやりなおせるよ。</p>' +
     bossBanner +
-    '<div class="treasure-workbench"><div class="keyhole-card"><div class="keyhole-head"><span>宝箱の鍵穴</span><span>目標 '+fractionHTML(target)+'</span></div><div class="keyhole-track '+(state.treasure.overflow?"is-over":"")+'"><div class="keyhole-fill" style="width:'+Math.max(0,Math.min(100,ratio*100))+'%">'+placed+'</div></div></div>' +
-    comparePrompt + '<div class="piece-inventory">'+(inventory||'<span class="collection-note">手もちのかけらがなくなったよ。</span>')+'</div>' +
+    '<div class="treasure-workbench"><div class="keyhole-card"><div class="keyhole-head"><span>宝箱の鍵穴</span><span>目標 '+fractionHTML(target)+'</span></div><div class="keyhole-track '+(state.treasure.overflow?"is-over":"")+'"><div class="keyhole-fill" style="width:'+Math.max(0,Math.min(100,ratio*100))+'%">'+placed+'</div><div class="keyhole-scale">'+keyholeScale+'</div></div></div>' +
+    comparePrompt + '<div class="piece-inventory bar-list">'+(inventory||'<span class="collection-note">手もちのかけらがなくなったよ。</span>')+'</div>' +
     '<div class="workbench-actions">'+splitButton+(state.treasure.step===1&&!state.treasure.comparePassed?"":'<button class="primary-button" data-action="treasure-place" type="button" '+(selectedCount?"":"disabled")+'>鍵穴にはめこむ</button>')+'<button class="soft-button" data-action="treasure-undo" type="button" '+(state.treasure.placed.length?"":"disabled")+'>ひとつもどす</button></div>' +
     '<div class="placed-tray">'+(state.treasure.placed.map(p=>'<span class="placed-tag">'+fractionHTML(p)+'</span>').join("")||'<span class="collection-note">はめたかけらがここに並ぶよ。</span>')+'</div>' +
     '<div class="feedback-line '+(state.treasure.overflow?"is-warn":"")+'">'+progressMessage+'</div>' +
@@ -369,7 +381,12 @@ function renderGame() {
     tip = "同じ大きさの目盛りにそろえると、ちがう分母のかけらも比べやすくなるよ。まずは図で見てみよう。";
   }
   main.innerHTML = gameFrame(island,panel,tip);
-  if (id===1) wireCutBoard();
+  if (id===1) {
+    wireCutBoard();
+    // 切り終わったピースが、少し離れて色分けされる動きを見せる
+    const pending = document.querySelector("#cutBoard.is-done-pending");
+    if (pending) requestAnimationFrame(()=>requestAnimationFrame(()=>{ pending.classList.remove("is-done-pending"); pending.classList.add("is-done"); }));
+  }
   if (id===2) wireBridgeDrop();
 }
 function render() {
@@ -485,11 +502,34 @@ function currentAction(action,button) {
     if (tip) tip.classList.toggle("is-visible");
     return;
   }
-  if (action==="split-reset") { state.split.cuts=[];state.split.miss=null;renderGame();return; }
+  if (action==="split-reset") { if (state.split.checking) return; state.split.cuts=[];state.split.miss=null;renderGame();return; }
   if (action==="split-share") {
-    if (state.split.round<SPLIT_MISSIONS.length-1) {
-      state.split.round++;state.split.cuts=[];state.split.miss=null;playTone("win");renderGame();
-    } else finishStage(id);
+    if (state.split.checking) return;
+    state.split.checking = true;
+    playTone("win");
+    // いきなり進まず、ピースを重ねて「おなじ大きさ！」と確かめる一拍を入れる
+    const board = document.querySelector("#cutBoard");
+    if (board) {
+      board.classList.add("is-checking");
+      const wrap = document.querySelector(".cut-area-wrap");
+      if (wrap && !wrap.querySelector(".share-banner")) {
+        const banner = document.createElement("div");
+        banner.className = "share-banner pop-in";
+        banner.textContent = "重ねてみたら… おなじ大きさ！";
+        wrap.appendChild(banner);
+      }
+      button.disabled = true;
+    } else {
+      renderGame();
+    }
+    const sid = id;
+    setTimeout(()=>{
+      state.split.checking = false;
+      if (state.screen!=="game" || state.stageId!==sid) return;
+      if (state.split.round<SPLIT_MISSIONS.length-1) {
+        state.split.round++;state.split.cuts=[];state.split.miss=null;renderGame();
+      } else finishStage(sid);
+    }, 1400);
     return;
   }
   if (action==="bridge-add") { addBridgePiece(Number(button.dataset.index)); return; }
@@ -574,7 +614,7 @@ function currentAction(action,button) {
     const choice=button.dataset.choice;
     if (choice==="a") {
       state.treasure.comparePassed=true;
-      state.treasure.feedback="正解！1/2のほうが大きいね。この石を鍵に使おう。";
+      state.treasure.feedback="正解！"+fractionHTML({n:1,d:2})+"のほうが大きいね。この石を鍵に使おう。";
       playTone("tap");
     } else {
       state.treasure.mistakes++;
