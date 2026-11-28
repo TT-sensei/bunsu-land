@@ -1,4 +1,4 @@
-import { NAVIANS, ISLANDS, SPLIT_MISSIONS, BRIDGE_GAME, COMPARE_ROUNDS, TREASURE, REWARDS, FRACTION_BADGE, getNavian } from "./config.js";
+import { NAVIANS, ISLANDS, SPLIT_MISSIONS, BRIDGE_GAME, COMPARE_ROUNDS, TREASURE, REWARDS, FRACTION_BADGE, getNavian, getBoss } from "./config.js";
 import { add, compare, equal, fractionText, fractionHTML, percent, sumFractions } from "./fractions.js";
 
 const main = document.querySelector("#main");
@@ -17,16 +17,18 @@ function loadProgress() {
       cleared:Array.isArray(raw.cleared) ? raw.cleared : [],
       rewards:Array.isArray(raw.rewards) ? raw.rewards : [],
       met:Array.isArray(raw.met) ? raw.met : [],
+      bond:(raw.bond && typeof raw.bond === "object" && !Array.isArray(raw.bond)) ? raw.bond : {},
+      plays:(raw.plays && typeof raw.plays === "object" && !Array.isArray(raw.plays)) ? raw.plays : {},
       stars:raw.stars || {},
       sound:raw.sound !== false
     };
   } catch {
-    return {cleared:[],rewards:[],met:[],stars:{},sound:true};
+    return {cleared:[],rewards:[],met:[],bond:{},plays:{},stars:{},sound:true};
   }
 }
 const progress = loadProgress();
 const state = {
-  screen:"map", stageId:null,
+  screen:"map", stageId:null, playIndex:0, clearEvolutions:[], clearFirst:false,
   split:{round:0,cuts:[],miss:null,mistakes:0},
   bridge:{placed:[],used:[],overflow:false,message:"",mistakes:0},
   compare:{round:0,result:null,mistakes:0},
@@ -78,8 +80,38 @@ function totalOf(list) {
 function newTreasureInventory(level) {
   return level.inventory.map(item=>({id:"piece-"+(++pieceSequence),n:item.n,d:item.d,label:item.label,whole:!!item.whole}));
 }
+// きずな（いっしょに島をクリアした回数）で姿が変わる。0〜1:通常 2〜4:エボル 5〜:ラスエボ
+function bondOf(navian) { return progress.bond[navian.id] || 0; }
+function evoStage(navian) { const b = bondOf(navian); return b >= 5 ? 2 : b >= 2 ? 1 : 0; }
+function navianImage(navian) {
+  const s = evoStage(navian);
+  if (s === 0) return navian.image;
+  if (s === 1) return navian.image.replace("/zako/","/zako-evolved/").replace(/\.webp$/,"-evolved.webp");
+  return navian.image.replace("/zako/","/zako-lastevo/").replace(/\.webp$/,"-lastevo.webp");
+}
+function navianName(navian) {
+  const s = evoStage(navian);
+  return navian.name + (s === 1 ? "・エボル" : s === 2 ? "・ラスエボ" : "");
+}
+function evoOutlook(navian) {
+  const b = bondOf(navian), s = evoStage(navian);
+  if (s === 2) return "ラスエボ！";
+  if (s === 1) return "あと"+(5-b)+"回で ラスエボ！";
+  return "あと"+(2-b)+"回 いっしょにクリアで 進化！";
+}
+// クリア時にきずなを深める相手：チーム3体＋島のマスコット＋（わけわけ島は）おすそわけ相手
+function participantsFor(stageId) {
+  const ids = stageNavians(stageId).map(n=>n.id);
+  const island = ISLANDS.find(s=>s.id===Number(stageId));
+  if (island) ids.push(island.mascot);
+  if (Number(stageId)===1) NAVIANS.slice(1,5).forEach(n=>ids.push(n.id));
+  return Array.from(new Set(ids));
+}
 function stageNavians(stageId) {
-  const start = (Number(stageId)-1)*2;
+  const id = Number(stageId);
+  // 遊ぶたびに顔ぶれが少しずつ入れ替わる（1回目は従来どおり）。プレイ中とクリア画面では同じ顔ぶれにする。
+  const rotation = (state.stageId === id && state.screen !== "map") ? state.playIndex : (progress.plays[String(id)] || 0);
+  const start = (id-1)*2 + rotation*5;
   return [NAVIANS[start % NAVIANS.length],NAVIANS[(start+3)%NAVIANS.length],NAVIANS[(start+7)%NAVIANS.length]];
 }
 function advisorFor(stageId) {
@@ -89,8 +121,8 @@ function sidePanel(stageId, tip) {
   const team = stageNavians(stageId);
   const guide = advisorFor(stageId);
   return '<aside class="side-panel">' +
-    '<div class="navian-advice"><img src="'+guide.image+'" alt="'+esc(guide.name)+'"><div><strong>'+esc(guide.name)+'のひとこと</strong><p>'+esc(guide.line)+'</p></div></div>' +
-    '<div class="navian-gang">'+team.map(n=>'<figure><img src="'+n.image+'" alt="'+esc(n.name)+'"><figcaption>'+esc(n.name)+'</figcaption></figure>').join("")+'</div>' +
+    '<div class="navian-advice"><img src="'+navianImage(guide)+'" alt="'+esc(navianName(guide))+'"><div><strong>'+esc(navianName(guide))+'のひとこと</strong><p>'+esc(guide.line)+'</p></div></div>' +
+    '<div class="navian-gang">'+team.map(n=>'<figure><img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'"><figcaption>'+esc(navianName(n))+'</figcaption></figure>').join("")+'</div>' +
     '<div><button class="tip-toggle" data-action="show-tip" type="button">ナビアンのヒントを見る</button><div class="tip-body" id="tipBody">'+esc(tip)+'</div></div>' +
   '</aside>';
 }
@@ -98,11 +130,15 @@ function gameHeading(island) {
   const emojis = {1:"🍊",2:"🌉",3:"🫙",4:"✨",5:"🗝️"};
   return '<div class="game-heading"><div class="stage-emblem">'+emojis[island.id]+'</div><div><h1>'+island.title+'</h1><p>'+island.subtitle+'</p></div></div>';
 }
+function stageBgOpen(island) {
+  return '<div class="stage-bg" style="background-image:linear-gradient(rgba(255,253,244,.80),rgba(255,253,244,.90)),url(\''+island.bg+'\')">';
+}
 function gameFrame(island, body, tip) {
   const cleared = progress.cleared.length;
   return '<div class="game-topline"><button class="back-button" data-action="go-map" type="button">← 島のマップ</button><div class="game-progress">クリア '+cleared+' / 5 島</div></div>' +
+    stageBgOpen(island) +
     gameHeading(island) +
-    '<div class="game-layout"><section class="game-board pop-in">'+body+'</section>'+sidePanel(island.id,tip)+'</div>';
+    '<div class="game-layout"><section class="game-board pop-in">'+body+'</section>'+sidePanel(island.id,tip)+'</div></div>';
 }
 function renderMap() {
   const clearedCount = progress.cleared.length;
@@ -112,15 +148,17 @@ function renderMap() {
       '<div><div class="eyebrow">TOUCH · PLAY · DISCOVER</div><h1 class="hero-title">さわって、わけて、<br>分数のふしぎを見つけよう！</h1>' +
       '<p class="hero-copy">切ってみる。ならべてみる。くらべてみる。<br>あそんでいるうちに、分数のしくみが見えてくる冒険へ！</p>' +
       '<div class="hero-cta"><button class="primary-button" data-stage="1" type="button">冒険をはじめる　→</button><span class="eyebrow">5つの島をめぐろう</span></div></div>' +
-      '<div class="hero-mascots">'+heroNav.map(n=>'<img src="'+n.image+'" alt="'+esc(n.name)+'">').join("")+'</div>' +
+      '<div class="hero-mascots">'+heroNav.map(n=>'<img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'">').join("")+'</div>' +
     '</section>' +
     '<div class="section-heading"><div><h2>冒険する島をえらぼう</h2><p>どの島からあそんでも大丈夫！</p></div><div class="progress-summary"><span>'+clearedCount+'/5 クリア</span><span class="progress-track"><i style="width:'+(clearedCount*20)+'%"></i></span></div></div>' +
     '<section class="island-grid">'+ISLANDS.map(island=>{
       const n = getNavian(island.mascot);
+      const boss = getBoss(island.id);
       const done = progress.cleared.includes(island.id);
-      return '<button class="island-card" data-stage="'+island.id+'" data-tone="'+island.color+'" type="button"><div class="island-art"><span class="island-number">'+String(island.id).padStart(2,"0")+'</span>'+(done?'<span class="island-done">✓ クリア</span>':'')+'<img src="'+n.image+'" alt="'+esc(n.name)+'"></div><h3>'+island.title+'</h3><p>'+island.description+'</p><span class="island-mechanic">'+island.mechanic+'</span></button>';
+      const bossHtml = boss ? '<span class="boss-corner"><img class="'+(done?"":"silhouette")+'" src="'+boss.image+'" alt="'+(done?esc(boss.name):"島のボス")+'"><span class="boss-tag">'+(done?esc(boss.name):"？？？のボス")+'</span></span>' : "";
+      return '<button class="island-card" data-stage="'+island.id+'" data-tone="'+island.color+'" type="button"><div class="island-art" style="background-image:url(\''+island.bg+'\')"><span class="island-number">'+String(island.id).padStart(2,"0")+'</span>'+(done?'<span class="island-done">✓ クリア</span>':'')+'<img class="mascot-img" src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'">'+bossHtml+'</div><h3>'+island.title+'</h3><p>'+island.description+'</p><span class="island-mechanic">'+island.mechanic+'</span></button>';
     }).join("")+'</section>' +
-    '<section class="navians-section"><div class="navians-head"><div><h3>島でまっているナビアンたち</h3><p>みんなの力をかりて、分数のふしぎを見つけよう！</p></div><span class="eyebrow">YOUR ADVENTURE MATES</span></div><div class="navian-row">'+NAVIANS.map(n=>'<div class="navian-tile"><img src="'+n.image+'" alt="'+esc(n.name)+'"><span>'+esc(n.name)+'</span></div>').join("")+'</div></section>';
+    '<section class="navians-section"><div class="navians-head"><div><h3>島でまっているナビアンたち</h3><p>みんなの力をかりて、分数のふしぎを見つけよう！</p></div><span class="eyebrow">YOUR ADVENTURE MATES</span></div><div class="navian-row">'+NAVIANS.map(n=>'<div class="navian-tile"><img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'"><span>'+esc(navianName(n))+'</span></div>').join("")+'</div></section>';
   main.focus({preventScroll:true});
 }
 function renderCollection() {
@@ -135,7 +173,7 @@ function renderCollection() {
     '<section class="game-board"><div class="section-heading"><div><h2>あつめたお宝</h2><p>島をクリアすると、新しいお宝がふえるよ。</p></div></div>' +
     '<div class="collection-grid">'+allRewards+(badgeGot?'<div class="collection-item"><img src="'+FRACTION_BADGE+'" alt="分数センスバッジ"><strong>分数センス</strong><small>5つの島を制覇！</small></div>':'')+'</div>' +
     '<div class="section-heading"><div><h2>冒険のなかまたち</h2><p>いつでもいっしょのナビアンたち。</p></div></div>' +
-    '<div class="navian-row">'+NAVIANS.map(n=>'<div class="navian-tile"><img src="'+n.image+'" alt="'+esc(n.name)+'"><span>'+esc(n.name)+'</span></div>').join("")+'</div></section>';
+    '<div class="navian-row">'+NAVIANS.map(n=>'<div class="navian-tile"><img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'"><span>'+esc(navianName(n))+'</span></div>').join("")+'</div></section>';
   main.focus({preventScroll:true});
 }
 function markMet(ids) {
@@ -146,6 +184,10 @@ function markMet(ids) {
 function startStage(id) {
   state.stageId = Number(id);
   state.screen = "game";
+  state.playIndex = progress.plays[String(state.stageId)] || 0;
+  progress.plays[String(state.stageId)] = state.playIndex + 1;
+  state.clearEvolutions = [];
+  state.clearFirst = false;
   state.split = {round:0,cuts:[],miss:null,mistakes:0};
   state.bridge = {placed:[],used:[],overflow:false,message:"",mistakes:0};
   state.compare = {round:0,result:null,mistakes:0};
@@ -176,7 +218,7 @@ function renderSplit() {
     extra = '<div class="miss-card"><strong>'+(miss.reason==="same"?"同じ向きに切ったね。":"おっと！大きさがちがうみたい。")+'</strong><p>'+(miss.reason==="same"?"もう一本は、ちがう向きにスーッと切ってみよう。":"切った線の左右（上下）を重ねると、こんなに差があるよ。真ん中をねらってみよう！")+'</p>'+(miss.reason==="same"?"":'<div class="miss-bars"><span style="width:'+pct+'%">'+pct+'%</span><span style="width:'+(100-pct)+'%">'+(100-pct)+'%</span></div>')+'</div>';
   }
   const done = state.split.cuts.length >= (mission.parts===2?1:2);
-  const recipients = NAVIANS.slice(1,1+mission.people).map(n=>'<div class="recipient"><img src="'+n.image+'" alt=""><span>'+esc(n.name)+'</span></div>').join("");
+  const recipients = NAVIANS.slice(1,1+mission.people).map(n=>'<div class="recipient"><img src="'+navianImage(n)+'" alt=""><span>'+esc(navianName(n))+'</span></div>').join("");
   return '<div class="mission-label">MISSION '+(state.split.round+1)+' / '+SPLIT_MISSIONS.length+'</div>' +
     '<div class="mission-title">'+mission.name+'：'+mission.prompt+'</div><p class="mission-copy">パンを指でスーッとなぞって切ってみよう。切る線は、まんなかを通るといいよ。</p>' +
     '<div class="cut-area-wrap"><div class="cut-board" id="cutBoard" aria-label="パンをスワイプして切る"><div class="cut-grid" style="grid-template-columns:repeat('+cols+',1fr);grid-template-rows:repeat('+rows+',1fr)">'+Array.from({length:cols*rows},()=>'<div class="cut-piece"></div>').join("")+'</div>'+guide+cutLines+missLine+'</div><div class="cut-hint">'+(done?"いい感じ！ナビアンにおすそわけしよう。":"パンの上を、端から端までスーッとなぞってね。")+'</div></div>' +
@@ -257,8 +299,11 @@ function renderTreasure() {
     splitButton = '<button class="soft-button" data-action="treasure-split" type="button">'+(level.boss?"水晶を2つに分ける":"水晶を4つに分ける")+'</button>';
   }
   const progressMessage = state.treasure.feedback || (exact?"ぴったり！鍵穴が光っているよ。":"使うかけらを選んで、鍵穴にはめてみよう。");
+  const boss = getBoss(5);
+  const bossBanner = (level.boss && boss) ? '<div class="treasure-boss"><img src="'+boss.image+'" alt="'+esc(boss.name)+'"><div><strong>島のボス '+esc(boss.name)+'</strong><p>「'+esc(boss.line)+'」</p></div></div>' : "";
   return '<div class="mission-label">ANCIENT KEY CRAFT · '+(state.treasure.step+1)+' / '+TREASURE.levels.length+'</div>' +
     '<div class="mission-title">'+level.title+'：'+level.prompt+'</div><p class="mission-copy">かけらを選んで「はめこむ」。入れすぎても大丈夫、もどしてやりなおせるよ。</p>' +
+    bossBanner +
     '<div class="treasure-workbench"><div class="keyhole-card"><div class="keyhole-head"><span>宝箱の鍵穴</span><span>目標 '+fractionHTML(target)+'</span></div><div class="keyhole-track '+(state.treasure.overflow?"is-over":"")+'"><div class="keyhole-fill" style="width:'+Math.max(0,Math.min(100,ratio*100))+'%">'+placed+'</div></div></div>' +
     comparePrompt + '<div class="piece-inventory">'+(inventory||'<span class="collection-note">手もちのかけらがなくなったよ。</span>')+'</div>' +
     '<div class="workbench-actions">'+splitButton+(state.treasure.step===1&&!state.treasure.comparePassed?"":'<button class="primary-button" data-action="treasure-place" type="button" '+(selectedCount?"":"disabled")+'>鍵穴にはめこむ</button>')+'<button class="soft-button" data-action="treasure-undo" type="button" '+(state.treasure.placed.length?"":"disabled")+'>ひとつもどす</button></div>' +
@@ -270,12 +315,21 @@ function renderZukan() {
   const metSet = new Set(progress.met);
   const tiles = NAVIANS.map(n=>{
     const met = metSet.has(n.id);
-    if (met) return '<div class="zukan-item"><img src="'+n.image+'" alt="'+esc(n.name)+'"><strong>'+esc(n.name)+'</strong><small class="zukan-kind">'+esc(n.kind)+'</small><p>'+esc(n.line)+'</p></div>';
+    if (met) return '<div class="zukan-item"><img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'"><strong>'+esc(navianName(n))+'</strong><small class="zukan-kind">'+esc(n.kind)+'</small><p>'+esc(n.line)+'</p><small class="zukan-bond">きずな '+bondOf(n)+'</small><p class="zukan-evo">'+esc(evoOutlook(n))+'</p></div>';
     return '<div class="zukan-item is-unknown"><img class="silhouette" src="'+n.image+'" alt="まだ出会っていないナビアン"><strong>？？？</strong><small class="zukan-kind">　</small><p>島であそぶと出会えるよ</p></div>';
+  }).join("");
+  const bossTiles = ISLANDS.map(island=>{
+    const boss = getBoss(island.id);
+    if (!boss) return "";
+    const got = progress.cleared.includes(island.id);
+    if (got) return '<div class="zukan-item zukan-boss"><img src="'+boss.image+'" alt="'+esc(boss.name)+'"><strong>'+esc(boss.name)+'</strong><small class="zukan-kind">'+esc(island.title)+'のボス</small><p>'+esc(boss.line)+'</p></div>';
+    return '<div class="zukan-item zukan-boss is-unknown"><img class="silhouette" src="'+boss.image+'" alt="まだ仲間になっていないボス"><strong>？？？</strong><small class="zukan-kind">'+esc(island.title)+'のボス</small><p>島をクリアすると仲間になるよ</p></div>';
   }).join("");
   main.innerHTML = '<div class="game-topline"><button class="back-button" data-action="go-map" type="button">← 島のマップ</button><div class="game-progress">出会った '+progress.met.length+' / '+NAVIANS.length+'</div></div>' +
     '<div class="game-heading"><div class="stage-emblem">📖</div><div><h1>ナビアン図鑑</h1><p>島であそぶと、ナビアンと出会えるよ。ぜんいんに会えるかな？</p></div></div>' +
-    '<section class="game-board"><div class="zukan-grid">'+tiles+'</div></section>';
+    '<section class="game-board"><div class="zukan-grid">'+tiles+'</div>' +
+    '<div class="section-heading"><div><h2>島のボスたち</h2><p>島の守り手。クリアすると仲間になるよ。</p></div></div>' +
+    '<div class="zukan-grid zukan-bosses">'+bossTiles+'</div></section>';
   main.focus({preventScroll:true});
 }
 function renderClear(stageId) {
@@ -284,15 +338,18 @@ function renderClear(stageId) {
   const team = stageNavians(stageId);
   const stars = progress.stars[String(stageId)] || 3;
   const starText = Array.from({length:3},(_,i)=>i<stars?"★":"☆").join(" ");
-  return '<div class="game-board clear-screen pop-in"><div class="clear-stars">'+starText+'</div><div class="clear-mascots">'+team.map(n=>'<img src="'+n.image+'" alt="'+esc(n.name)+'">').join("")+'</div><h2>'+island.title+' クリア！</h2><p>分数のふしぎをひとつ見つけたね。<br>何度もためして、自分の手でたしかめられたよ！</p><div class="reward-card"><img src="'+reward.image+'" alt="'+reward.name+'"><div><strong>'+reward.name+'をゲット！</strong><span>たから図鑑に追加されたよ。</span></div></div><div class="game-toolbar" style="justify-content:center;margin-top:22px"><button class="soft-button" data-action="replay-stage" type="button">もう一度あそぶ</button><button class="primary-button" data-action="go-map" type="button">島のマップへ</button></div></div>';
+  const boss = getBoss(stageId);
+  const bossHtml = boss ? '<div class="boss-card"><img src="'+boss.image+'" alt="'+esc(boss.name)+'"><div><strong>'+(state.clearFirst ? '島のボス '+esc(boss.name)+'が なかまになった！' : '島のボス '+esc(boss.name)+'も 大よろこび！')+'</strong><span>「'+esc(boss.line)+'」</span></div></div>' : "";
+  const evoHtml = state.clearEvolutions.map(ev=>'<div class="evo-card"><img src="'+navianImage(ev.n)+'" alt="'+esc(navianName(ev.n))+'"><div><strong>'+esc(ev.n.name)+'が '+esc(navianName(ev.n))+'に 進化した！</strong><span>'+(ev.to===2 ? 'いちばん強い姿になったよ！' : 'きずなが深まって、姿が変わったよ！')+'</span></div></div>').join("");
+  return '<div class="game-board clear-screen pop-in"><div class="clear-stars">'+starText+'</div><div class="clear-mascots">'+team.map(n=>'<img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'">').join("")+'</div><h2>'+island.title+' クリア！</h2><p>分数のふしぎをひとつ見つけたね。<br>何度もためして、自分の手でたしかめられたよ！</p>'+bossHtml+evoHtml+'<div class="reward-card"><img src="'+reward.image+'" alt="'+reward.name+'"><div><strong>'+reward.name+'をゲット！</strong><span>たから図鑑に追加されたよ。</span></div></div><div class="game-toolbar" style="justify-content:center;margin-top:22px"><button class="soft-button" data-action="replay-stage" type="button">もう一度あそぶ</button><button class="primary-button" data-action="go-map" type="button">島のマップへ</button></div></div>';
 }
 function renderGame() {
   const id = state.stageId;
+  const island = ISLANDS.find(s=>s.id===id);
   if (state.screen==="clear") {
-    main.innerHTML = '<div class="game-topline"><button class="back-button" data-action="go-map" type="button">← 島のマップ</button><div class="game-progress">冒険の記録</div></div>'+renderClear(id);
+    main.innerHTML = '<div class="game-topline"><button class="back-button" data-action="go-map" type="button">← 島のマップ</button><div class="game-progress">冒険の記録</div></div>'+(island?stageBgOpen(island):"")+renderClear(id)+(island?"</div>":"");
     return;
   }
-  const island = ISLANDS.find(s=>s.id===id);
   let panel = "";
   let tip = "";
   if (id===1) {
@@ -324,8 +381,20 @@ function render() {
 }
 function finishStage(id) {
   const reward = REWARDS[Number(id)-1];
+  state.clearFirst = !progress.cleared.includes(Number(id));
   progress.cleared = Array.from(new Set(progress.cleared.concat(Number(id))));
   progress.rewards = Array.from(new Set(progress.rewards.concat(reward.id)));
+  // いっしょにクリアした仲間との「きずな」を深める。段階が上がった子はお祝い表示用に控える。
+  const evolutions = [];
+  participantsFor(id).forEach(nid=>{
+    const n = getNavian(nid);
+    const before = evoStage(n);
+    progress.bond[nid] = (progress.bond[nid] || 0) + 1;
+    const after = evoStage(n);
+    if (after > before) evolutions.push({n:n, to:after});
+  });
+  state.clearEvolutions = evolutions;
+  markMet(participantsFor(id));
   const mistakes = id===1 ? state.split.mistakes : id===2 ? state.bridge.mistakes : id===3 ? state.compare.mistakes : id===4 ? state.magic.mistakes : state.treasure.mistakes;
   progress.stars[String(id)] = mistakes===0 ? 3 : mistakes<=2 ? 2 : 1;
   state.screen = "clear";
@@ -571,7 +640,7 @@ soundButton.addEventListener("click",()=>{
 document.querySelector("#resetButton").addEventListener("click",()=>{
   if (!window.confirm("あそんだ記録と宝物をリセットする？")) return;
   localStorage.removeItem(STORAGE_KEY);
-  progress.cleared=[];progress.rewards=[];progress.met=[];progress.stars={};progress.sound=true;
+  progress.cleared=[];progress.rewards=[];progress.met=[];progress.bond={};progress.plays={};progress.stars={};progress.sound=true;
   saveProgress();goMap();
 });
 saveProgress();

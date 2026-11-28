@@ -1,4 +1,6 @@
 const NAVI_BASE = "https://tt-sensei.github.io/navi-character-/assets/web/fantasy/monsters/";
+const BOSS_BASE = "https://tt-sensei.github.io/navi-character-/assets/web/fantasy/monsters/boss/";
+const BG_BASE = "https://tt-sensei.github.io/navi-character-/assets/web/fantasy/backgrounds/";
 const TREASURE_BASE = "https://tt-sensei.github.io/edu-assets/assets/web/collections/treasure/";
 const MATH_BADGE = "https://tt-sensei.github.io/edu-assets/assets/web/badges/math/fraction-sense/badge.webp";
 
@@ -55,11 +57,20 @@ export const NAVIANS = [
 ];
 
 export const ISLANDS = [
-  { id:1, title:"わけわけ島", subtitle:"おなじ大きさに分けよう", description:"スーッと切って、おすそわけ！", mechanic:"スワイプでカット", color:"coral", mascot:"puru", scene:"森のくだもの畑", goal:"等分の感覚" },
-  { id:2, title:"パズル島", subtitle:"分数をつないで橋をかけよう", description:"パーツをならべて、ぴったんこ！", mechanic:"パーツを入れる", color:"blue", mascot:"pebble", scene:"こわれた虹の橋", goal:"分数の合成" },
-  { id:3, title:"くらべる島", subtitle:"どっちが大きい？", description:"びんをならべて、見くらべよう！", mechanic:"タップでくらべる", color:"green", mascot:"panda", scene:"ふしぎなジュース屋さん", goal:"分数の大小・等価" },
-  { id:4, title:"まほうの島", subtitle:"分けたり、くっつけたり", description:"魔法のかけらで、ぴったり調合！", mechanic:"分裂・合体・注ぐ", color:"purple", mascot:"slime", scene:"きらきら調合ラボ", goal:"等価な分数・通分の入口" },
-  { id:5, title:"たからの島", subtitle:"自分で鍵をつくって宝箱を開けよう", description:"見きわめて、加工して、はめこもう！", mechanic:"分数クラフト", color:"gold", mascot:"drake", scene:"古代の宝物庫", goal:"分数の総まとめ" }
+  { id:1, title:"わけわけ島", subtitle:"おなじ大きさに分けよう", description:"スーッと切って、おすそわけ！", mechanic:"スワイプでカット", color:"coral", mascot:"puru", scene:"森のくだもの畑", goal:"等分の感覚", bg:BG_BASE+"forest.webp" },
+  { id:2, title:"パズル島", subtitle:"分数をつないで橋をかけよう", description:"パーツをならべて、ぴったんこ！", mechanic:"パーツを入れる", color:"blue", mascot:"pebble", scene:"こわれた虹の橋", goal:"分数の合成", bg:BG_BASE+"sky-island.webp" },
+  { id:3, title:"くらべる島", subtitle:"どっちが大きい？", description:"びんをならべて、見くらべよう！", mechanic:"タップでくらべる", color:"green", mascot:"panda", scene:"ふしぎなジュース屋さん", goal:"分数の大小・等価", bg:BG_BASE+"town.webp" },
+  { id:4, title:"まほうの島", subtitle:"分けたり、くっつけたり", description:"魔法のかけらで、ぴったり調合！", mechanic:"分裂・合体・注ぐ", color:"purple", mascot:"slime", scene:"きらきら調合ラボ", goal:"等価な分数・通分の入口", bg:BG_BASE+"cave.webp" },
+  { id:5, title:"たからの島", subtitle:"自分で鍵をつくって宝箱を開けよう", description:"見きわめて、加工して、はめこもう！", mechanic:"分数クラフト", color:"gold", mascot:"drake", scene:"古代の宝物庫", goal:"分数の総まとめ", bg:BG_BASE+"ruins.webp" }
+];
+
+// 島の守り手（ボス）。バトル相手ではなく、島をクリアすると仲間になる存在。
+export const BOSSES = [
+  { island:1, name:"こだいトレント", image:BOSS_BASE+"ancient-treant.webp", line:"森の実りを、みんなで分け合うのが好きじゃ。" },
+  { island:2, name:"プリズムクリスタルゴーレム", image:BOSS_BASE+"prism-crystal-golem.webp", line:"虹の橋を直してくれて、ありがとう！" },
+  { island:3, name:"ベリーイノシシキング", image:BOSS_BASE+"berry-boar-king.webp", line:"ベリーの量くらべは、わしに任せろ！" },
+  { island:4, name:"夢見ネコメイジ", image:BOSS_BASE+"dream-cat-mage.webp", line:"魔法の調合、とっても上手だったにゃ。" },
+  { island:5, name:"おうごんカブト皇帝", image:BOSS_BASE+"golden-kabuto-emperor.webp", line:"宝物庫の鍵を作るとは、見事じゃ！" }
 ];
 
 export const SPLIT_MISSIONS = [
@@ -98,3 +109,4 @@ export const REWARDS = [
 export const FRACTION_BADGE = MATH_BADGE;
 export const getNavian = (id) => NAVIANS.find(n => n.id === id) || NAVIANS[0];
 export const getIsland = (id) => ISLANDS.find(s => s.id === Number(id));
+export const getBoss = (islandId) => BOSSES.find(b => b.island === Number(islandId));
