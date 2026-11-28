@@ -119,7 +119,9 @@ button:disabled{opacity:.42;cursor:not-allowed;transform:none!important}
 .cut-piece:after{content:"";position:absolute;inset:12% 13%;border:1px dashed rgba(157,103,55,.2);border-radius:10px}
 .cut-line{position:absolute;z-index:3;pointer-events:none;background:#fff8dc;box-shadow:0 0 0 2px rgba(194,128,60,.45),0 0 14px rgba(255,255,255,.85)}
 .cut-line.vertical{top:0;bottom:0;width:4px;left:50%;transform:translateX(-50%)}
+.cut-line.cut-guide{background:repeating-linear-gradient(to bottom,#fff8dc 0 7px,transparent 7px 13px);box-shadow:0 0 0 1px rgba(194,128,60,.22);opacity:.8}
 .cut-line.horizontal{left:0;right:0;height:4px;top:50%;transform:translateY(-50%)}
+.cut-line.horizontal.cut-guide{background:repeating-linear-gradient(to right,#fff8dc 0 7px,transparent 7px 13px)}
 .cut-preview{position:absolute;z-index:4;pointer-events:none;background:#ed735c;box-shadow:0 0 0 2px rgba(255,255,255,.65)}
 .cut-preview.vertical{top:0;bottom:0;width:4px;transform:translateX(-50%)}
 .cut-preview.horizontal{left:0;right:0;height:4px;transform:translateY(-50%)}
