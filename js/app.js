@@ -1,4 +1,4 @@
-import { NAVIANS, ISLANDS, SPLIT_MISSIONS, BRIDGE_ROUNDS, MAGIC_ROUNDS, COMPARE_ROUNDS, TREASURE, REWARDS, FRACTION_BADGE, getNavian, getBoss } from "./config.js";
+import { NAVIANS, ISLANDS, SPLIT_MISSIONS, BRIDGE_ROUNDS, MAGIC_ROUNDS, COMPARE_ROUNDS, PARTY_SETS, TREASURE, REWARDS, FRACTION_BADGE, getNavian, getBoss } from "./config.js";
 import { add, compare, equal, simplify, fractionText, fractionHTML, percent, sumFractions } from "./fractions.js";
 
 const main = document.querySelector("#main");
@@ -34,7 +34,8 @@ const state = {
   bridge:{placed:[],used:[],overflow:false,message:"",mistakes:0,crossing:false},
   compare:{round:0,result:null,mistakes:0},
   magic:{inventory:[],selected:[],poured:[],overflow:false,message:"",mistakes:0},
-  treasure:{step:0,inventory:[],selected:[],placed:[],comparePassed:false,feedback:"",overflow:false,mistakes:0}
+  treasure:{step:0,inventory:[],selected:[],placed:[],comparePassed:false,feedback:"",overflow:false,mistakes:0},
+  party:{round:0,result:null,mistakes:0}
 };
 
 function saveProgress() {
@@ -90,6 +91,7 @@ function totalOf(list) {
 function bridgeRound() { return BRIDGE_ROUNDS[(state.playIndex || 0) % BRIDGE_ROUNDS.length]; }
 function magicRound() { return MAGIC_ROUNDS[(state.playIndex || 0) % MAGIC_ROUNDS.length]; }
 function magicStartInventory() { return magicRound().pieces.map(p=>makePiece(p.n,p.d,p.label)); }
+function partySet() { return PARTY_SETS[(state.playIndex || 0) % PARTY_SETS.length]; }
 function treasureSplitCount(level) { return level.splitInto || (level.boss?2:4); }
 function newTreasureInventory(level) {
   return level.inventory.map(item=>({id:"piece-"+(++pieceSequence),n:item.n,d:item.d,label:item.label,whole:!!item.whole}));
@@ -141,7 +143,7 @@ function sidePanel(stageId, tip) {
   '</aside>';
 }
 function gameHeading(island) {
-  const emojis = {1:"🍊",2:"🌉",3:"🫙",4:"✨",5:"🗝️"};
+  const emojis = {1:"🍊",2:"🌉",3:"🫙",4:"✨",5:"🗝️",6:"🎉"};
   return '<div class="game-heading"><div class="stage-emblem">'+emojis[island.id]+'</div><div><h1>'+island.title+'</h1><p>'+island.subtitle+'</p></div></div>';
 }
 function stageBgOpen(island) {
@@ -149,7 +151,7 @@ function stageBgOpen(island) {
 }
 function gameFrame(island, body, tip) {
   const cleared = progress.cleared.length;
-  return '<div class="game-topline"><button class="back-button" data-action="go-map" type="button">← 島のマップ</button><div class="game-progress">クリア '+cleared+' / 5 島</div></div>' +
+  return '<div class="game-topline"><button class="back-button" data-action="go-map" type="button">← 島のマップ</button><div class="game-progress">クリア '+cleared+' / '+ISLANDS.length+' 島</div></div>' +
     stageBgOpen(island) +
     gameHeading(island) +
     '<div class="game-layout"><section class="game-board pop-in">'+body+'</section>'+sidePanel(island.id,tip)+'</div></div>';
@@ -161,10 +163,10 @@ function renderMap() {
     '<section class="hero-panel">' +
       '<div><div class="eyebrow">TOUCH · PLAY · DISCOVER</div><h1 class="hero-title">さわって、わけて、<br>分数のふしぎを見つけよう！</h1>' +
       '<p class="hero-copy">切ってみる。ならべてみる。くらべてみる。<br>あそんでいるうちに、分数のしくみが見えてくる冒険へ！</p>' +
-      '<div class="hero-cta"><button class="primary-button" data-stage="1" type="button">冒険をはじめる　→</button><span class="eyebrow">5つの島をめぐろう</span></div></div>' +
+      '<div class="hero-cta"><button class="primary-button" data-stage="1" type="button">冒険をはじめる　→</button><span class="eyebrow">6つの島をめぐろう</span></div></div>' +
       '<div class="hero-mascots">'+heroNav.map(n=>'<img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'">').join("")+'</div>' +
     '</section>' +
-    '<div class="section-heading"><div><h2>冒険する島をえらぼう</h2><p>どの島からあそんでも大丈夫！</p></div><div class="progress-summary"><span>'+clearedCount+'/5 クリア</span><span class="progress-track"><i style="width:'+(clearedCount*20)+'%"></i></span></div></div>' +
+    '<div class="section-heading"><div><h2>冒険する島をえらぼう</h2><p>どの島からあそんでも大丈夫！</p></div><div class="progress-summary"><span>'+clearedCount+'/'+ISLANDS.length+' クリア</span><span class="progress-track"><i style="width:'+(clearedCount/ISLANDS.length*100)+'%"></i></span></div></div>' +
     '<section class="island-grid">'+ISLANDS.map(island=>{
       const n = getNavian(island.mascot);
       const boss = getBoss(island.id);
@@ -181,11 +183,11 @@ function renderCollection() {
     const got = unlocked.includes(r.id);
     return '<div class="collection-item '+(got?"":"is-locked")+'"><img src="'+r.image+'" alt="'+r.name+'"><strong>'+r.name+'</strong><small>'+(got?"ゲット！":"まだ見つかっていない")+'</small></div>';
   }).join("");
-  const badgeGot = progress.cleared.length === 5;
-  main.innerHTML = '<div class="game-topline"><button class="back-button" data-action="go-map" type="button">← 島のマップ</button><div class="game-progress">お宝 '+unlocked.length+' / 5</div></div>' +
+  const badgeGot = progress.cleared.length >= ISLANDS.length;
+  main.innerHTML = '<div class="game-topline"><button class="back-button" data-action="go-map" type="button">← 島のマップ</button><div class="game-progress">お宝 '+unlocked.length+' / '+REWARDS.length+'</div></div>' +
     '<div class="game-heading"><div class="stage-emblem">🏺</div><div><h1>たから図鑑</h1><p>冒険で見つけた宝物がここに集まるよ。</p></div></div>' +
     '<section class="game-board"><div class="section-heading"><div><h2>あつめたお宝</h2><p>島をクリアすると、新しいお宝がふえるよ。</p></div></div>' +
-    '<div class="collection-grid">'+allRewards+(badgeGot?'<div class="collection-item"><img src="'+FRACTION_BADGE+'" alt="分数センスバッジ"><strong>分数センス</strong><small>5つの島を制覇！</small></div>':'')+'</div>' +
+    '<div class="collection-grid">'+allRewards+(badgeGot?'<div class="collection-item"><img src="'+FRACTION_BADGE+'" alt="分数センスバッジ"><strong>分数センス</strong><small>6つの島を制覇！</small></div>':'')+'</div>' +
     '<div class="section-heading"><div><h2>冒険のなかまたち</h2><p>いつでもいっしょのナビアンたち。</p></div></div>' +
     '<div class="navian-row">'+NAVIANS.map(n=>'<div class="navian-tile"><img src="'+navianImage(n)+'" alt="'+esc(navianName(n))+'"><span>'+esc(navianName(n))+'</span></div>').join("")+'</div></section>';
   main.focus({preventScroll:true});
@@ -212,6 +214,7 @@ function startStage(id) {
   };
   const firstLevel = TREASURE.levels[0];
   state.treasure = {step:0,inventory:newTreasureInventory(firstLevel),selected:[],placed:[],comparePassed:false,feedback:"",overflow:false,mistakes:0};
+  state.party = {round:0,result:null,mistakes:0};
   const islandForMet = ISLANDS.find(s=>s.id===state.stageId);
   const metIds = stageNavians(state.stageId).map(n=>n.id);
   if (islandForMet) metIds.push(islandForMet.mascot);
@@ -306,6 +309,84 @@ function renderCompare() {
     '<div class="mission-title">'+fracText(q.prompt)+'</div><p class="mission-copy">びんの形も大きさも同じだよ。中に入っている量を、目で見くらべよう。</p>' +
     '<div class="jar-row">'+options+'</div><div style="display:flex;justify-content:center"><button class="same-button" data-action="compare-pick" data-choice="same" type="button">おなじ！</button></div>' +
     result + '<div class="game-toolbar"><div class="left"><span class="feedback-line">液面の高さに注目！</span></div><div class="right">'+action+'</div></div>';
+}
+const FOOD_NAMES = { pizza:"ピザ", bread:"パン", drink:"のみもの" };
+let foodSeq = 0;
+// パーティー島の食べ物は、形がちがっても「全体を○つに等分したうちの1つ」が見えるように描く。
+// 色つきの1つ分（is-one）は、どの食べ物でも同じ色にして見つけやすくする。
+function pizzaSVG(parts, piece) {
+  const cx = 60, cy = 60, r = 52;
+  let slices = "";
+  let tops = "";
+  for (let i = 0; i < parts; i++) {
+    const a0 = (i * 360 / parts - 90) * Math.PI / 180;
+    const a1 = ((i + 1) * 360 / parts - 90) * Math.PI / 180;
+    const x0 = (cx + r * Math.cos(a0)).toFixed(1), y0 = (cy + r * Math.sin(a0)).toFixed(1);
+    const x1 = (cx + r * Math.cos(a1)).toFixed(1), y1 = (cy + r * Math.sin(a1)).toFixed(1);
+    const large = (360 / parts) > 180 ? 1 : 0;
+    slices += '<path class="food-part' + (i === piece ? " is-one" : "") + '" d="M' + cx + ' ' + cy + ' L' + x0 + ' ' + y0 + ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1 + ' ' + y1 + ' Z"/>';
+    const am = ((i + 0.5) * 360 / parts - 90) * Math.PI / 180;
+    tops += '<circle class="pizza-top" cx="' + (cx + 31 * Math.cos(am)).toFixed(1) + '" cy="' + (cy + 31 * Math.sin(am)).toFixed(1) + '" r="4.6"/>';
+  }
+  return '<svg class="food-svg food-pizza" viewBox="0 0 120 120" role="img" aria-label="ピザ"><circle class="pizza-crust" cx="60" cy="60" r="57"/>' + slices + tops + '<circle class="pizza-center" cx="60" cy="60" r="3.6"/></svg>';
+}
+function breadGrid(parts) {
+  return { 2:[2,1], 3:[3,1], 4:[2,2], 6:[3,2], 8:[4,2] }[parts] || [parts,1];
+}
+function breadSVG(parts, piece) {
+  const grid = breadGrid(parts);
+  const cols = grid[0], rows = grid[1];
+  const x0 = 16, y0 = 20, w = 128, h = 68, gap = 3;
+  const cw = (w - gap * (cols - 1)) / cols, ch = (h - gap * (rows - 1)) / rows;
+  let cells = "";
+  for (let rI = 0; rI < rows; rI++) for (let cI = 0; cI < cols; cI++) {
+    const idx = rI * cols + cI;
+    cells += '<rect class="food-part' + (idx === piece ? " is-one" : "") + '" x="' + (x0 + cI * (cw + gap)).toFixed(1) + '" y="' + (y0 + rI * (ch + gap)).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + ch.toFixed(1) + '" rx="5"/>';
+  }
+  return '<svg class="food-svg food-bread" viewBox="0 0 160 108" role="img" aria-label="パン"><rect class="bread-crust" x="6" y="10" width="148" height="88" rx="16"/>' + cells + '</svg>';
+}
+function drinkSVG(parts, piece) {
+  const uid = "glassClip" + (++foodSeq);
+  const glassPath = "M21 18 L99 18 L91 112 Q90 120 82 120 L38 120 Q30 120 29 112 Z";
+  const top = 26, bottom = 110, h = (bottom - top) / parts;
+  let bands = "";
+  for (let i = 0; i < parts; i++) {
+    const y = (bottom - (i + 1) * h).toFixed(1);
+    bands += '<rect class="food-part' + (i === piece ? " is-one" : "") + '" x="6" y="' + y + '" width="108" height="' + (h + 0.6).toFixed(1) + '"/>';
+  }
+  return '<svg class="food-svg food-drink" viewBox="0 0 120 130" role="img" aria-label="のみもの">' +
+    '<defs><clipPath id="' + uid + '"><path d="' + glassPath + '"/></clipPath></defs>' +
+    '<rect class="straw" x="64" y="-2" width="9" height="36" rx="4.5" transform="rotate(13 68 16)"/>' +
+    '<g clip-path="url(#' + uid + ')"><rect x="6" y="18" width="108" height="104" class="drink-juice"/>' + bands + '</g>' +
+    '<path class="glass-line" d="' + glassPath + '"/></svg>';
+}
+function foodSVG(food, parts, piece) {
+  if (food === "pizza") return pizzaSVG(parts, piece);
+  if (food === "bread") return breadSVG(parts, piece);
+  return drinkSVG(parts, piece);
+}
+function renderParty() {
+  const set = partySet();
+  const q = set[state.party.round];
+  const r = state.party.result;
+  let title = "", copy = "", stage = "";
+  if (q.kind === "A") {
+    title = "この1つ分は 何分の1？";
+    copy = FOOD_NAMES[q.food] + "を同じ大きさに分けたよ。色のついた1つ分を、分数で表してみよう。";
+    stage = '<div class="party-stage">' + foodSVG(q.food, q.parts, q.piece) + '</div>' +
+      '<div class="party-choices">' + q.choices.map(d => '<button class="party-choice' + (r && r.choice === d ? " is-chosen" : "") + '" data-action="party-pick" data-choice="' + d + '" type="button">' + fractionHTML({n:1, d:d}) + '</button>').join("") + '</div>';
+  } else {
+    title = fracText("1/" + q.target + " は どっち？");
+    copy = "色のついた1つ分が、その分数になっている方をえらんでね。";
+    stage = '<div class="party-foods">' + q.foods.map((f, i) => '<button class="party-pick' + (r && r.choice === i ? " is-chosen" : "") + '" data-action="party-pick" data-choice="' + i + '" type="button">' + foodSVG(f.food, f.parts, f.piece) + '<span class="party-food-name">' + FOOD_NAMES[f.food] + '</span></button>').join("") + '</div>';
+  }
+  const hint = q.kind === "A" ? "色のついた1つ分が答えだよ。ぜんぶで何つに分かれているか、数えてみよう。" : "全体が" + q.target + "つに分かれている方を探してみよう。";
+  const result = r ? '<div class="compare-result"><strong>' + (r.correct ? "そのとおり！" : "おしい！") + '</strong><p>' + (r.correct ? fracText(q.explain) : hint) + '</p></div>' : "";
+  const action = r ? (r.correct ? '<button class="primary-button" data-action="party-next" type="button">' + (state.party.round < set.length - 1 ? "つぎの問題 →" : "パーティーをおわる") + '</button>' : '<button class="soft-button" data-action="party-retry" type="button">もう一度えらぶ</button>') : "";
+  return '<div class="mission-label">PARTY QUIZ ' + (state.party.round + 1) + ' / ' + set.length + '</div>' +
+    '<div class="mission-title">' + title + '</div><p class="mission-copy">' + copy + '</p>' +
+    stage + result +
+    '<div class="game-toolbar"><div class="left"><span class="feedback-line">色のついた1つ分に注目！</span></div><div class="right">' + action + '</div></div>';
 }
 function renderMagicPiece(piece) {
   const selected = state.magic.selected.includes(piece.id);
@@ -423,6 +504,9 @@ function renderGame() {
   } else if (id===4) {
     panel = renderMagic();
     tip = magicRound().tip;
+  } else if (id===6) {
+    panel = renderParty();
+    tip = "全体をいくつに分けたかで、1つ分の分数が決まるよ。形がちがっても、分け方が同じなら1つ分は同じ分数だよ。";
   } else {
     panel = renderTreasure();
     tip = "同じ大きさの目盛りにそろえると、ちがう分母のかけらも比べやすくなるよ。まずは図で見てみよう。";
@@ -468,7 +552,7 @@ function finishStage(id) {
   });
   state.clearEvolutions = evolutions;
   markMet(participantsFor(id));
-  const mistakes = id===1 ? state.split.mistakes : id===2 ? state.bridge.mistakes : id===3 ? state.compare.mistakes : id===4 ? state.magic.mistakes : state.treasure.mistakes;
+  const mistakes = id===1 ? state.split.mistakes : id===2 ? state.bridge.mistakes : id===3 ? state.compare.mistakes : id===4 ? state.magic.mistakes : id===6 ? state.party.mistakes : state.treasure.mistakes;
   // 星は「いちばんよかった記録」を残す。取り直しで星が下がることはない
   const earnedStars = mistakes===0 ? 3 : mistakes<=2 ? 2 : 1;
   progress.stars[String(id)] = Math.max(progress.stars[String(id)] || 0, earnedStars);
@@ -659,6 +743,23 @@ function currentAction(action,button) {
   if (action==="compare-retry") { state.compare.result=null;renderGame();return; }
   if (action==="compare-next") {
     if (state.compare.round<COMPARE_ROUNDS.length-1) {state.compare.round++;state.compare.result=null;renderGame();}
+    else finishStage(id);
+    return;
+  }
+  if (action==="party-pick") {
+    if (state.party.result) return;
+    const q = partySet()[state.party.round];
+    const choice = Number(button.dataset.choice);
+    const answer = q.kind === "A" ? q.parts : q.foods.findIndex(f => f.parts === q.target);
+    const correct = choice === answer;
+    state.party.result = {choice:choice, correct:correct};
+    if (!correct) state.party.mistakes++;
+    if (correct) playTone("tap"); else playTone("bad");
+    renderGame(); return;
+  }
+  if (action==="party-retry") { state.party.result = null; renderGame(); return; }
+  if (action==="party-next") {
+    if (state.party.round < partySet().length - 1) { state.party.round++; state.party.result = null; renderGame(); }
     else finishStage(id);
     return;
   }

@@ -61,7 +61,8 @@ export const ISLANDS = [
   { id:2, title:"パズル島", subtitle:"分数をつないで橋をかけよう", description:"パーツをならべて、ぴったんこ！", mechanic:"パーツを入れる", color:"blue", mascot:"pebble", scene:"こわれた虹の橋", goal:"分数の合成", bg:BG_BASE+"sky-island.webp" },
   { id:3, title:"くらべる島", subtitle:"どっちが大きい？", description:"びんをならべて、見くらべよう！", mechanic:"タップでくらべる", color:"green", mascot:"panda", scene:"ふしぎなジュース屋さん", goal:"分数の大小・等価", bg:BG_BASE+"town.webp" },
   { id:4, title:"まほうの島", subtitle:"分けたり、くっつけたり", description:"魔法のかけらで、ぴったり調合！", mechanic:"分裂・合体・注ぐ", color:"purple", mascot:"slime", scene:"きらきら調合ラボ", goal:"等価な分数・通分の入口", bg:BG_BASE+"cave.webp" },
-  { id:5, title:"たからの島", subtitle:"自分で鍵をつくって宝箱を開けよう", description:"見きわめて、加工して、はめこもう！", mechanic:"分数クラフト", color:"gold", mascot:"drake", scene:"古代の宝物庫", goal:"分数の総まとめ", bg:BG_BASE+"ruins.webp" }
+  { id:5, title:"たからの島", subtitle:"自分で鍵をつくって宝箱を開けよう", description:"見きわめて、加工して、はめこもう！", mechanic:"分数クラフト", color:"gold", mascot:"drake", scene:"古代の宝物庫", goal:"分数の総まとめ", bg:BG_BASE+"ruins.webp" },
+  { id:6, title:"パーティー島", subtitle:"1つ分は 何分の1？", description:"ごちそうを分けて、1つ分を当てよう！", mechanic:"タップでえらぶ", color:"pink", mascot:"marshmallow", scene:"草原のパーティー会場", goal:"単位分数の意味", bg:BG_BASE+"grassland.webp" }
 ];
 
 // 島の守り手（ボス）。バトル相手ではなく、島をクリアすると仲間になる存在。
@@ -70,7 +71,8 @@ export const BOSSES = [
   { island:2, name:"プリズムクリスタルゴーレム", image:BOSS_BASE+"prism-crystal-golem.webp", line:"虹の橋を直してくれて、ありがとう！" },
   { island:3, name:"ベリーイノシシキング", image:BOSS_BASE+"berry-boar-king.webp", line:"ベリーの量くらべは、わしに任せろ！" },
   { island:4, name:"夢見ネコメイジ", image:BOSS_BASE+"dream-cat-mage.webp", line:"魔法の調合、とっても上手だったにゃ。" },
-  { island:5, name:"おうごんカブト皇帝", image:BOSS_BASE+"golden-kabuto-emperor.webp", line:"宝物庫の鍵を作るとは、見事じゃ！" }
+  { island:5, name:"おうごんカブト皇帝", image:BOSS_BASE+"golden-kabuto-emperor.webp", line:"宝物庫の鍵を作るとは、見事じゃ！" },
+  { island:6, name:"ぜんまいクジャク", image:BOSS_BASE+"clockwork-peacock.webp", line:"パーティー大好き！みんなが集まると、羽がもっときらめくんだ！" }
 ];
 
 export const SPLIT_MISSIONS = [
@@ -167,6 +169,34 @@ export const COMPARE_ROUNDS = [
   { a:{n:5,d:6}, b:{n:3,d:4}, answer:"a", prompt:"さいごのくらべっこ！どちらが多い？", explain:"同じ大きさの全体にそろえて見ると、5/6のほうが大きいよ。あと少しで全体いっぱいだね。" }
 ];
 
+// パーティー島の問題セット。遊んだ回数（plays）に応じて 1→2→3→1… と決まった順に切り替わる（運なし）。
+// kind:"A" は「色つきの1つ分は何分の1か」を choices（分母の候補）から選ぶ問題。
+// kind:"B" は「1/target はどっちか」を foods（分け方のちがう2つの食べ物）から選ぶ問題。正解は parts===target の1つだけにすること。
+// piece は色を付ける1つ分の位置（ピザ・パンは左上から数えた番号、のみものは下から数えた番号）。
+export const PARTY_SETS = [
+  [
+    { kind:"A", food:"pizza", parts:4, piece:1, choices:[3,4,6], explain:"ピザを4つに分けた1つ分は、1/4だね。" },
+    { kind:"A", food:"drink", parts:2, piece:0, choices:[2,3,4], explain:"のみものを2つに分けた1つ分は、1/2。はんぶんだね。" },
+    { kind:"B", target:3, foods:[{food:"pizza",parts:4,piece:0},{food:"bread",parts:3,piece:2}], explain:"パンは3つに分けているから、1つ分は1/3。ピザは4つに分けているから1/4だね。" },
+    { kind:"A", food:"bread", parts:6, piece:3, choices:[4,6,8], explain:"パンを6つに分けた1つ分は、1/6だね。" },
+    { kind:"B", target:2, foods:[{food:"drink",parts:2,piece:1},{food:"bread",parts:4,piece:0}], explain:"のみものは2つに分けているから、1つ分は1/2。パンは4つに分けているから1/4だね。" }
+  ],
+  [
+    { kind:"A", food:"bread", parts:3, piece:2, choices:[2,3,4], explain:"パンを3つに分けた1つ分は、1/3だね。" },
+    { kind:"A", food:"pizza", parts:8, piece:5, choices:[4,6,8], explain:"ピザを8つに分けた1つ分は、1/8。細かく分けると、1つ分は小さくなるね。" },
+    { kind:"B", target:4, foods:[{food:"drink",parts:6,piece:2},{food:"pizza",parts:4,piece:3}], explain:"ピザは4つに分けているから、1つ分は1/4。のみものは6つに分けているから1/6だね。" },
+    { kind:"A", food:"drink", parts:6, piece:2, choices:[3,6,8], explain:"のみものを6つに分けた1つ分は、1/6だね。" },
+    { kind:"B", target:8, foods:[{food:"bread",parts:8,piece:6},{food:"pizza",parts:6,piece:1}], explain:"パンは8つに分けているから、1つ分は1/8。ピザは6つに分けているから1/6だね。" }
+  ],
+  [
+    { kind:"A", food:"pizza", parts:2, piece:1, choices:[2,3,4], explain:"ピザを2つに分けた1つ分は、1/2。はんぶんこだね。" },
+    { kind:"A", food:"bread", parts:8, piece:6, choices:[4,6,8], explain:"パンを8つに分けた1つ分は、1/8だね。" },
+    { kind:"B", target:6, foods:[{food:"pizza",parts:6,piece:4},{food:"drink",parts:3,piece:0}], explain:"ピザは6つに分けているから、1つ分は1/6。のみものは3つに分けているから1/3だね。" },
+    { kind:"A", food:"drink", parts:4, piece:1, choices:[3,4,6], explain:"のみものを4つに分けた1つ分は、1/4だね。" },
+    { kind:"B", target:3, foods:[{food:"drink",parts:3,piece:2},{food:"bread",parts:2,piece:0}], explain:"のみものは3つに分けているから、1つ分は1/3。パンは2つに分けているから1/2だね。" }
+  ]
+];
+
 export const TREASURE = {
   levels:[
     { title:"はじめの宝箱", target:{n:3,d:4}, prompt:"鍵穴の形は3/4。水晶を4つに分けて、3つはめよう。", inventory:[{n:1,d:1,label:"大きな水晶",whole:true}] },
@@ -182,7 +212,8 @@ export const REWARDS = [
   { id:"key", name:"ふしぎな鍵", image:TREASURE_BASE+"common/silver-key/badge.webp" },
   { id:"chest", name:"宝箱", image:TREASURE_BASE+"rare/treasure-chest/badge.webp" },
   { id:"gem", name:"きらめく宝石", image:TREASURE_BASE+"common/gem-shard/badge.webp" },
-  { id:"crown", name:"クリスタルの王冠", image:TREASURE_BASE+"super-rare/crystal-crown/badge.webp" }
+  { id:"crown", name:"クリスタルの王冠", image:TREASURE_BASE+"super-rare/crystal-crown/badge.webp" },
+  { id:"goblet", name:"金のゴブレット", image:TREASURE_BASE+"common/royal-goblet/badge.webp" }
 ];
 
 export const FRACTION_BADGE = MATH_BADGE;

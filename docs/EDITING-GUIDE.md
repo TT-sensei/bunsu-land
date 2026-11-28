@@ -14,6 +14,7 @@
 | パズル島の目標・パーツ | js/config.js | BRIDGE_ROUNDS / MAGIC_ROUNDS |
 | くらべる島の問題 | js/config.js | COMPARE_ROUNDS |
 | たからの島の宝箱と素材 | js/config.js | TREASURE.levels |
+| パーティー島の問題セット | js/config.js | PARTY_SETS |
 | 宝物やバッジ | js/config.js | REWARDS |
 | 分数の計算ルール | js/fractions.js | add / compare など |
 | ボタン操作・演出・画面 | js/app.js | render... / currentAction |
@@ -60,6 +61,16 @@ TREASURE.levels に宝箱を追加できます（現在は全5段で、ボス段
 - splitInto：水晶（whole）を何等分に分けるか。未指定なら boss は2、それ以外は4
 
 各レベルで、素材から目標分数を作れることを先に確かめてください。目標を1より大きくするときは、合計量の表し方も画面で確認します。
+
+### パーティー島
+
+PARTY_SETS がパーティー島の問題です（現在は3セット×5問、遊んだ回数に応じて 1→2→3→1… と切り替わります）。等分された食べ物の「1つ分」が何分の1かを当てる島で、分母は 2・3・4・6・8 です。
+
+- kind:"A"：色つきの1つ分を見て、choices（分母の候補3つ）から選ぶ問題。food（pizza / bread / drink）と parts（等分数）、piece（色を付ける位置）、choices（正解の parts を必ず含める）、explain（正解時の説明）を指定します。
+- kind:"B"：「1/target はどっち？」を、分け方のちがう2つの食べ物（foods）から選ぶ問題。parts が target と一致する食べ物は必ず1つだけにしてください（2つあると正解が2つになってしまいます）。
+- piece の数え方：ピザとパンは左上から、のみものは下から数えた番号です。
+- 食べ物の絵は js/app.js の pizzaSVG / breadSVG / drinkSVG が SVG で描きます。外部画像は使いません。色つきの1つ分は全食べ物で同じ色（.food-part.is-one）です。
+- パン（bread）の分け方は parts ごとに決まっています（2・3は横一列、4は2×2、6は3×2、8は4×2）。新しい等分数を足すときは breadGrid も確認してください。
 
 ## ナビアンの変更
 
