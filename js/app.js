@@ -160,7 +160,7 @@ function renderSplit() {
   let extra = "";
   if (miss) {
     const pct = Math.round(miss.position*100);
-    extra = '<div class="miss-card"><strong>'+(miss.reason==="same"?"同じ向きに切ったね。":"おっと！大きさがちがうみたい.")+'</strong><p>'+(miss.reason==="same"?"もう一本は、ちがう向きにスーッと切ってみよう。":"切った線の左右（上下）を重ねると、こんなに差があるよ。真ん中をねらってみよう！")+'</p>'+(miss.reason==="same"?"":'<div class="miss-bars"><span style="width:'+pct+'%">'+pct+'%</span><span style="width:'+(100-pct)+'%">'+(100-pct)+'%</span></div>')+'</div>';
+    extra = '<div class="miss-card"><strong>'+(miss.reason==="same"?"同じ向きに切ったね。":"おっと！大きさがちがうみたい。")+'</strong><p>'+(miss.reason==="same"?"もう一本は、ちがう向きにスーッと切ってみよう。":"切った線の左右（上下）を重ねると、こんなに差があるよ。真ん中をねらってみよう！")+'</p>'+(miss.reason==="same"?"":'<div class="miss-bars"><span style="width:'+pct+'%">'+pct+'%</span><span style="width:'+(100-pct)+'%">'+(100-pct)+'%</span></div>')+'</div>';
   }
   const done = state.split.cuts.length >= (mission.parts===2?1:2);
   const recipients = NAVIANS.slice(1,1+mission.people).map(n=>'<div class="recipient"><img src="'+n.image+'" alt=""><span>'+esc(n.name)+'</span></div>').join("");
