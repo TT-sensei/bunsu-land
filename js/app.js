@@ -154,7 +154,7 @@ function renderSplit() {
   const cols = state.split.cuts.some(c=>c.orientation==="vertical") ? 2 : 1;
   const rows = state.split.cuts.some(c=>c.orientation==="horizontal") ? 2 : 1;
   const cutLines = state.split.cuts.map(c=>'<span class="cut-line '+c.orientation+'"></span>').join("");
-  const guide = state.split.round===0 && state.split.cuts.length===0 ? '<span class="cut-line cut-guide vertical"></span>' : "";
+  const guide = state.split.round===0 && state.split.cuts.length===0 ? '<span class="cut-line cut-guide horizontal"></span>' : "";
   const miss = state.split.miss;
   const missLine = miss ? '<span class="cut-preview '+miss.orientation+'" style="'+(miss.orientation==="vertical"?"left":"top")+':'+(miss.position*100)+'%"></span>' : "";
   let extra = "";
